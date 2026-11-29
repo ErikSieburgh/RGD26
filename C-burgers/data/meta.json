@@ -1,0 +1,11 @@
+{
+  "equation": "u_t + u u_x = nu u_xx",
+  "domain": "x in [-1,1], t in [0,1]",
+  "initial": "u(x,0) = -sin(pi x)",
+  "boundary": "u(-1,t) = u(1,t) = 0",
+  "nu_true": 0.003183098861837907,
+  "n_points": 2000,
+  "sampling": "uniform random in (x,t), seed 2026",
+  "noise": "Gaussian, sigma = 0.01 * std(u) = 0.006159, seeds 100-104",
+  "realisations": 5
+}
