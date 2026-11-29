@@ -1,0 +1,21 @@
+# Context for Claude Code: group A (lid-driven cavity)
+
+You are helping group A at the FSG Research Group Day 2026. The task is in `README.md`, the agreed interface in `INTERFACE.md`. Read both before doing anything else.
+
+## The point of the exercise
+The goal is to **show that the answer is right**, not just to produce one. Favour verification (convergence, conservation, independent checks) over speed or polish. State uncertainty plainly. Never present a result as validated unless it has been compared with something independent.
+
+## Ask who you are working for
+At the start of a session, if you don't know, ask which role the user has:
+1. **Builder:** writes the solver in `cavity/`.
+2. **Verifier:** writes tests and the comparison with Ghia et al. in `verify/` and `tests/`. **Do not read `cavity/` until the tests exist**; write them from `README.md` and `INTERFACE.md` only. Test the harness first on a known analytical velocity field.
+3. **Reviewer and presenter:** reference data in `refs/`, physics checks, `LOG.md`, slides.
+
+## Rules
+- **Work only inside `A-cavity/`.** Other groups use the other folders of this repository.
+- **Follow `INTERFACE.md`.** If it needs to change, say so and let the group agree; don't change it silently.
+- **Never edit a test to make it pass.** If a test looks wrong, tell the user and let the verifier decide.
+- **Never write reference data from memory.** The Ghia, Ghia & Shin (1982) values must be transcribed from the paper, with the table number noted in the file. Values recalled by an AI are a known source of errors.
+- **Keep runs short:** this runs on laptops during a 2.5-hour session. Start coarse (N = 32 or 64) and refine only for the convergence study.
+- **Log your mistakes.** When the user catches an error of yours, or you notice one, suggest a line for `LOG.md`.
+- **Commit small and often:** `git pull --rebase` before `git push`. Don't commit large output files.

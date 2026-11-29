@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 *.npz
 results/*.png
+*.pt
+*.pth
+*.h5
+*.npy
