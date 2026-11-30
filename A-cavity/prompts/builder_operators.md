@@ -27,8 +27,8 @@ no ghost cells. Outputs have the shape of the input they belong to.
 
 ## Design: four levels, each uses only the level below
 ```
-operators.py   L3  public functional API above; thin; caches one StaggeredOperators per grid
-staggered.py   L2  Scheme (stencil widths = order) + StaggeredOperators (2D MAC operators)
+operators.py   L3  the Navier-Stokes terms (the public API above), written in L2 calculus
+staggered.py   L2  Scheme (stencil widths = order) + Discretization (interp/derivatives between p, u, v); no physics
 ops1d.py       L1  1D sparse matrix between two point sets; apply along x or y
 stencils.py    L0  Fornberg finite-difference weights; stencil window choice; no grid knowledge
 grid.py            make_grid (existing)
@@ -40,13 +40,17 @@ grid.py            make_grid (existing)
   `along_x(M, f)`, `along_y(M, f)` apply it to a 2D field.
 - **L2** `Scheme.fourth()`: widths interpolation 4, staggered derivative 4, collocated first
   derivative 5, collocated second derivative 5 (4th order, symmetric, in the interior).
-  `Scheme.second()` exists for cross-checks. `StaggeredOperators(g, scheme)` builds the 1D
-  matrices once per axis and offers `advection`, `diffusion`, `gradient`, `divergence`,
-  `pressure_laplacian`. Nothing beyond what `tests/test_operators.py` covers.
-  - Advection: convective form; the other velocity component is interpolated (4th order, x then y).
+  `Scheme.second()` exists for cross-checks. `Discretization(g, scheme)` is the discrete
+  calculus of one grid, no physics: `interp(f, src, dst)`, `ddx`, `ddy`, `d2dx2`, `d2dy2`, with
+  `src`, `dst` in `"p"`, `"u"`, `"v"`; one primitive `apply(f, src, dst, mx, my)`; shape checks
+  (`ValueError` with the expected shape); 1D matrices built on first use.
+- **L3** `operators.py`: the five terms as plain functions of `g`, written so they read like the
+  equations, e.g. `Au = u*d.ddx(u,"u","u") + d.interp(v,"v","u")*d.ddy(u,"u","u")`. One cached
+  `Discretization` per grid; keyword-only `scheme` for cross-checks. Nothing beyond what
+  `tests/test_operators.py` covers.
+  - Advection: convective form; the other velocity component is interpolated (4th order).
   - `pressure_laplacian(p) = divergence(gradient(p))`, exactly, everywhere. No pressure
     boundary condition: that is part of the (undecided) wall treatment.
-- **L3** validates shapes (`ValueError` with the expected shape) and delegates.
 
 ## Not in this milestone
 Wall boundary conditions (no-slip, lid), their order near walls, the Poisson solve, time stepping,

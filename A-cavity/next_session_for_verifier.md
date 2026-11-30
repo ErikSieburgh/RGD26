@@ -3,10 +3,19 @@
 Written at the end of the reviewer session (review of the spatial discretization), 2026-11-30.
 
 ## State
-- Reviewer worked on branch `A-reviewer-discretization` (worktree), from `A-main` = `e2c239b`.
-  Push / merge into `A-main`: see `git log`; the reviewer merges into `A-main` once the user agrees.
-- Tests on `A-main`: **68 passed, 0 failed, 0 skipped** (`python -m pytest -q -rf` from `A-cavity/`).
+- Reviewer worked on branch `A-reviewer-discretization` (worktree), with `A-main` = `a9bfc0d`
+  (builder refactor) merged in. Push / merge into `A-main`: see `git log`; the reviewer merges into
+  `A-main` once the user agrees.
+- Tests: **68 passed, 0 failed, 0 skipped** (`python -m pytest -q -rf` from `A-cavity/`).
 - `solve()` in `src/cavity/solver.py` is still a stub. **No wall boundary conditions exist** (checked).
+
+## Builder's code now (refactor `a9bfc0d`; outputs bit-identical to before, checked by the reviewer)
+- `stencils.py` (L0) Fornberg weights, `stencil_window`; `ops1d.py` (L1) sparse 1D matrices,
+  `along_x`, `along_y`;
+- `staggered.py` (L2) `Scheme` (stencil widths = order) and `Discretization`: `interp`, `ddx`, `ddy`,
+  `d2dx2`, `d2dy2` between the locations `"p"`, `"u"`, `"v"`; no physics;
+- `operators.py` (L3) your interface, the five terms written with `Discretization`; extra
+  keyword-only `scheme` argument, for cross-checks only (untested: review finding 7).
 
 ## Status
 | # | Milestone | Status |
@@ -22,14 +31,15 @@ Written at the end of the reviewer session (review of the spatial discretization
 
 ## Review findings that concern you (full list: `doc/review_operators.md`)
 1. **Blocker:** the current `pressure_laplacian` has a null space beyond constants: p = x, y and xy give
-   ~1e-13 (8 near-zero singular values at N = 16). Cause: the gradient on the wall faces is
-   extrapolated from the interior instead of being switched off. Your current tests cannot see this
-   (interior only, `MARGIN = 0.2`).
+   ~1e-13 (8 near-zero singular values at N = 16; still 4 with `scheme=Scheme.second()`). Cause: the
+   gradient on the wall faces is extrapolated from the interior instead of being switched off. Your
+   current tests cannot see this (interior only, `MARGIN = 0.2`).
 2. **Blocker:** the 4th-order divergence is not conservative next to walls: with zero normal velocity
-   on all walls, `sum(divergence) * dx * dy` = 0.25 for a random field (should be 0). So "sum of the
-   right-hand side = 0" is not the compatibility condition of the current operator.
+   on all walls, `sum(divergence) * dx * dy` = 0.25 for a random field (should be 0; the 2nd-order
+   one gives 3e-17). So "sum of the right-hand side = 0" is not the compatibility condition.
 3. The builder's docstring says near-wall rows use no wall values; that is wrong in the wall-normal
    direction (reported to the builder). Do not rely on it.
+4. `Scheme.second()` and the `scheme` keyword are untested. Your call whether to add an order-2 test.
 
 ## Assumption for milestone 4 (not yet agreed by the group; the user said walls are not implemented yet)
 Standard MAC treatment of the pressure: the **normal velocity on the wall faces is prescribed**
@@ -84,6 +94,7 @@ linear-solver method (direct sparse is fine at these N), performance.
 tests before reading any new builder code.
 
 ## Suggested `doc/LOG.md` lines
+| 2026-11-30 | reviewer | (no error) builder refactored the operators and claimed bit-identical outputs | reviewer compared old (`e2c239b`) and new (`a9bfc0d`) on random fields: max difference 0.0 | review kept, line numbers updated |
 | 2026-11-30 | builder | Claude's operator docstring said near-wall rows "use no wall values" | reviewer printed the stencil columns: row 1 of `D2_ff` uses wall face 0 | reported to builder |
 | 2026-11-30 | builder/verifier | (gap, not an AI error) `pressure_laplacian` passed its interior test but has null vectors x, y, xy | reviewer computed its singular values | next milestone tests the null space and the divergence at the walls |
 | 2026-11-30 | verifier/builder | (no error) operator order tests, written before the code, passed first time; the same code at 2nd order measured 2.0 | builder cross-check | evidence the tests detect the order |

@@ -1,12 +1,17 @@
-"""Level 2: the spatial discretization on the uniform staggered (MAC) grid.
+"""Level 2: discrete calculus on the uniform staggered (MAC) grid. No physics.
 
-    Scheme              stencil widths, i.e. the order of accuracy
-    AxisOperators       the 1D matrices of one axis (centres <-> faces)
-    StaggeredOperators  the 2D operators of the Navier-Stokes equations
+    Scheme          stencil widths, i.e. the order of accuracy
+    Discretization  interpolation and derivatives between the grid locations
 
-Locations (see grid.py): p at (xc, yc), u at (xf, yc), v at (xc, yf). Arrays are
-indexed [j, i], walls included, no ghost cells. Signs: advection is +(u.grad)u,
-diffusion is the plain Laplacian (no 1/Re).
+Locations (see grid.py), as (x points, y points):
+
+    "p"  cell centres         (xc, yc)  -> array (Ny, Nx)
+    "u"  vertical faces       (xf, yc)  -> array (Ny, Nx+1)
+    "v"  horizontal faces     (xc, yf)  -> array (Ny+1, Nx)
+
+Every operation maps a field at one location to another location, e.g.
+interp(v, "v", "u") gives v at the u-points, ddx(p, "p", "u") gives dp/dx there.
+Arrays are indexed [j, i], walls included, no ghost cells.
 
 Walls: no boundary condition is applied here. Rows next to a wall use one-sided
 stencils (chosen in stencils.stencil_window) only so that every output is finite;
@@ -21,10 +26,13 @@ import numpy as np
 
 from .ops1d import along_x, along_y, matrix_1d
 
+# For each location: which 1D point set ("c" centres, "f" faces) along x and along y.
+POINTS = {"p": ("c", "c"), "u": ("f", "c"), "v": ("c", "f")}
+
 
 @dataclass(frozen=True)
 class Scheme:
-    """Stencil widths (number of nodes) per kind of 1D operator."""
+    """Stencil widths (number of nodes) per kind of 1D operation."""
     interp: int        # interpolation centres <-> faces
     stag_deriv: int    # first derivative centres <-> faces
     deriv: int         # first derivative on the same points
@@ -40,86 +48,73 @@ class Scheme:
         """2nd order in the interior; for cross-checks of the order tests."""
         return cls(interp=2, stag_deriv=2, deriv=3, deriv2=3)
 
-
-class AxisOperators:
-    """1D operators along one axis, between cell centres c and faces f (walls included).
-
-    Names read source-to-destination: I_cf interpolates centres to faces,
-    D_fc differentiates face values to centres, D2_ff is d2/dx2 on faces, etc.
-    """
-
-    def __init__(self, c, f, scheme: Scheme):
-        self.c, self.f = np.asarray(c, float), np.asarray(f, float)
-        s = scheme
-        self.I_cf = matrix_1d(self.c, self.f, 0, s.interp)
-        self.I_fc = matrix_1d(self.f, self.c, 0, s.interp)
-        self.D_cf = matrix_1d(self.c, self.f, 1, s.stag_deriv)
-        self.D_fc = matrix_1d(self.f, self.c, 1, s.stag_deriv)
-        self.D_cc = matrix_1d(self.c, self.c, 1, s.deriv)
-        self.D_ff = matrix_1d(self.f, self.f, 1, s.deriv)
-        self.D2_cc = matrix_1d(self.c, self.c, 2, s.deriv2)
-        self.D2_ff = matrix_1d(self.f, self.f, 2, s.deriv2)
+    def width(self, m: int, same_points: bool) -> int:
+        """Stencil width of the m-th derivative between two 1D point sets."""
+        if m == 0 and not same_points:
+            return self.interp
+        if m == 1:
+            return self.deriv if same_points else self.stag_deriv
+        if m == 2 and same_points:
+            return self.deriv2
+        raise ValueError(f"no stencil for derivative {m} "
+                         f"({'same' if same_points else 'staggered'} points)")
 
 
-class StaggeredOperators:
-    """Discrete advection, diffusion, gradient, divergence and pressure Laplacian
-    for one grid (a dict from cavity.grid.make_grid)."""
+class Discretization:
+    """Interpolation and derivatives between the locations p, u, v of one grid
+    (a dict from cavity.grid.make_grid). The 1D matrices are built on first use."""
 
     def __init__(self, g: dict, scheme: Scheme | None = None):
         self.scheme = scheme or Scheme.fourth()
-        self.Nx, self.Ny = int(g["Nx"]), int(g["Ny"])
-        self.x = AxisOperators(g["xc"], g["xf"], self.scheme)
-        self.y = AxisOperators(g["yc"], g["yf"], self.scheme)
-        self.shape_p = (self.Ny, self.Nx)
-        self.shape_u = (self.Ny, self.Nx + 1)
-        self.shape_v = (self.Ny + 1, self.Nx)
+        Nx, Ny = int(g["Nx"]), int(g["Ny"])
+        self.shape = {"p": (Ny, Nx), "u": (Ny, Nx + 1), "v": (Ny + 1, Nx)}
+        self._points = {"x": {"c": np.asarray(g["xc"], float), "f": np.asarray(g["xf"], float)},
+                        "y": {"c": np.asarray(g["yc"], float), "f": np.asarray(g["yf"], float)}}
+        self._matrices = {}
 
-    # -- momentum terms -------------------------------------------------------
+    # -- the operations -------------------------------------------------------
 
-    def advection(self, u, v):
-        """(u.grad)u at u-points and (u.grad)v at v-points, convective form."""
-        u, v = self._velocity(u, v)
-        X, Y = self.x, self.y
-        v_at_u = along_y(Y.I_fc, along_x(X.I_cf, v))
-        u_at_v = along_y(Y.I_cf, along_x(X.I_fc, u))
-        Au = u * along_x(X.D_ff, u) + v_at_u * along_y(Y.D_cc, u)
-        Av = u_at_v * along_x(X.D_cc, v) + v * along_y(Y.D_ff, v)
-        return Au, Av
+    def interp(self, f, src: str, dst: str) -> np.ndarray:
+        """f at location src, interpolated to location dst."""
+        return self.apply(f, src, dst)
 
-    def diffusion(self, u, v):
-        """Laplacian of u at u-points and of v at v-points."""
-        u, v = self._velocity(u, v)
-        X, Y = self.x, self.y
-        Lu = along_x(X.D2_ff, u) + along_y(Y.D2_cc, u)
-        Lv = along_x(X.D2_cc, v) + along_y(Y.D2_ff, v)
-        return Lu, Lv
+    def ddx(self, f, src: str, dst: str) -> np.ndarray:
+        return self.apply(f, src, dst, mx=1)
 
-    # -- pressure and continuity ----------------------------------------------
+    def ddy(self, f, src: str, dst: str) -> np.ndarray:
+        return self.apply(f, src, dst, my=1)
 
-    def gradient(self, p):
-        """dp/dx at u-points (Ny, Nx+1) and dp/dy at v-points (Ny+1, Nx)."""
-        p = self._field(p, self.shape_p, "p")
-        return along_x(self.x.D_cf, p), along_y(self.y.D_cf, p)
+    def d2dx2(self, f, src: str, dst: str) -> np.ndarray:
+        return self.apply(f, src, dst, mx=2)
 
-    def divergence(self, u, v):
-        """du/dx + dv/dy at cell centres, (Ny, Nx)."""
-        u, v = self._velocity(u, v)
-        return along_x(self.x.D_fc, u) + along_y(self.y.D_fc, v)
+    def d2dy2(self, f, src: str, dst: str) -> np.ndarray:
+        return self.apply(f, src, dst, my=2)
 
-    def pressure_laplacian(self, p):
-        """The operator of the pressure equation: divergence(gradient(p)), exactly,
-        so that a projection leaves no discrete divergence. No pressure boundary
-        condition is applied (open group decision)."""
-        return self.divergence(*self.gradient(p))
+    def apply(self, f, src: str, dst: str, mx: int = 0, my: int = 0) -> np.ndarray:
+        """d^mx/dx^mx d^my/dy^my of f, from location src to location dst. Along
+        each axis: the derivative if requested, else interpolation if the point
+        sets differ, else nothing."""
+        f = self.field(f, src)
+        (sx, sy), (tx, ty) = POINTS[src], POINTS[dst]
+        if mx or sx != tx:
+            f = along_x(self._matrix("x", sx, tx, mx), f)
+        if my or sy != ty:
+            f = along_y(self._matrix("y", sy, ty, my), f)
+        return f
+
+    def field(self, f, loc: str) -> np.ndarray:
+        """f as a float array, checked to have the shape of location loc."""
+        f = np.asarray(f, dtype=float)
+        if f.shape != self.shape[loc]:
+            raise ValueError(f"field at {loc!r} must have shape {self.shape[loc]}, got {f.shape}")
+        return f
 
     # -- helpers --------------------------------------------------------------
 
-    def _velocity(self, u, v):
-        return self._field(u, self.shape_u, "u"), self._field(v, self.shape_v, "v")
-
-    @staticmethod
-    def _field(a, shape, name):
-        a = np.asarray(a, dtype=float)
-        if a.shape != shape:
-            raise ValueError(f"{name} must have shape {shape}, got {a.shape}")
-        return a
+    def _matrix(self, axis: str, src: str, dst: str, m: int):
+        key = (axis, src, dst, m)
+        if key not in self._matrices:
+            pts = self._points[axis]
+            width = self.scheme.width(m, same_points=src == dst)
+            self._matrices[key] = matrix_1d(pts[src], pts[dst], m, width)
+        return self._matrices[key]
