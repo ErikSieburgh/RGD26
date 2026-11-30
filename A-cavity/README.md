@@ -9,14 +9,14 @@ Navier–Stokes equations with a method of your choice.
 *v* along the horizontal centreline, and the position of the primary vortex centre
 with **Ghia, Ghia & Shin (1982)**, *J. Comput. Phys.* 48, 387–411.
 
-**Twist.** A cavity with aspect ratio 1.5 (depth/width) at Re = 400, with no
-reference given. How do you know your answer is right?
+**Twist (announced at 14.45).** A deeper cavity at a different Re. Marco gives the
+parameters at 14.45, and there is no reference. How do you know your answer is right?
 
 ## Roles
 
 | Person | Role | Tools |
 |---|---|---|
-| 1 | **Builder:** writes the solver (`cavity/`) | Claude Code |
+| 1 | **Builder:** writes the solver (`cavity/`); does not use the reference data | Claude Code |
 | 2 | **Verifier:** grid-convergence study, divergence check, script comparing with Ghia's data; written independently of the solver (`verify/`, `tests/`) | Separate Claude Code session |
 | 3 | **Reviewer and presenter:** pulls out the reference data into `refs/`, checks the physics, keeps `LOG.md`, builds the slides | Claude chat in the Team project |
 
@@ -34,6 +34,7 @@ Not just to get the answer, but to **show that the answer is right**:
 
 - **Agree on interfaces in the first 10 minutes.** A proposal is in `INTERFACE.md`; change it if you like, then work in parallel.
 - **The verifier writes tests from the description only** and does not read the builder's code until the tests exist.
+- **Only the verifier works with the reference data.** Builders don't compare with it themselves. Verifier: watch for results that match the benchmark because the AI *remembers* it (tuned parameters, hard-coded values).
 - **Commit often**, to small branches or straight to `main` — agree which in the first 10 minutes.
 - **Keep `LOG.md`:** every time the AI got something wrong, and how you caught it. This feeds the presentation and the code of conduct.
 - **The presenter builds the slides from the start** (in `slides/`), not at the end.
@@ -43,11 +44,15 @@ Not just to get the answer, but to **show that the answer is right**:
 | Time | |
 |---|---|
 | 14.00–14.10 | Read this, agree on interfaces, split the work |
-| 14.10–15.15 | **Base case:** compute it and compare with the reference |
-| 15.15–15.30 | **Checkpoint:** is the base case validated? If not, decide what to drop. Plan the twist |
+| 14.10–14.45 | **Base case:** compute it; the verifier compares it with the reference |
+| 14.45 | **Twist announced by Marco**, with parameters (or data) nobody has seen before |
+| 14.45–15.30 | **Twist:** no reference answer, so convince yourselves |
 | 15.30–16.00 | *Coffee* |
-| 16.00–16.45 | **Twist:** no reference answer, so convince yourselves |
+| 16.00–16.45 | **Twist, continued** |
 | 16.45–17.00 | **Freeze the code.** Finish the slides (at most 6) |
+
+The base case is short on purpose. The AI has probably seen it before and may solve it
+in one prompt; that is fine, it checks your pipeline. The real test is the twist.
 
 You may continue in the free time before dinner.
 

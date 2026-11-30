@@ -14,25 +14,25 @@ Use the 5 noise realisations: is the uncertainty *calibrated*? This is the class
 inverse problem of **Raissi, Perdikaris & Karniadakis (2019)**, *J. Comput. Phys.*
 378, 686–707.
 
-**Twist.** Generate new data with a small **model error**, for example a weak
-forcing term or a different boundary condition, and increase the noise and
-sparsity. Does each method notice that the model is wrong, or does it return a
-wrong ν with confident error bars? This separates *verification* (is the inference
+**Twist (released at 14.45).** Marco releases new data in `data/twist/`: sparser,
+noisier, and generated with a model that is **not exactly** the one above. Nobody
+in the group knows how. Infer ν as before. Does each method notice that the model is
+wrong, or does it return a wrong ν with confident error bars? This separates *verification* (is the inference
 code correct?) from *validation* (is the model right?).
 
 ## Roles
 
 | Person | Role | Tools |
 |---|---|---|
-| 1 | **Forward model and data:** reference solver (convergence-checked), fast solver for the others, twist data generator (`burgers/`) | Claude Code |
+| 1 | **Forward model:** reference solver (convergence-checked), fast solver for the others, then helps test whether the model fits the twist data (`burgers/`) | Claude Code |
 | 2 | **Bayesian inference:** classical solver plus MCMC, giving the posterior for ν (`bayes/`) | Claude Code |
 | 3 | **Neural network:** a physics-informed neural network (PINN) that learns u and ν together (`pinn/`) | Claude Code |
-| 4 | **Validation lead and presenter:** designs the twist, checks coverage and model fit, `LOG.md`, slides | Claude chat in the Team project |
+| 4 | **Validation lead and presenter:** checks coverage and model fit (residuals!), `LOG.md`, slides | Claude chat in the Team project |
 
 **Who waits for whom.** Everyone starts at once, since the base-case data are
 already here. Person 2 needs a fast forward solver for MCMC: Person 1 delivers it by
-about 14.30, or Person 2 starts with a simple one of their own. Person 1 then
-produces the twist data (designed with Person 4), needed by 15.30.
+about 14.30, or Person 2 starts with a simple one of their own. The twist data come
+from Marco at 14.45.
 
 ## The goal
 
@@ -44,6 +44,7 @@ Not just to get the answer, but to **show that the answer is right**:
 
 - **Agree on interfaces in the first 10 minutes.** A proposal is in `INTERFACE.md`; change it if you like, then work in parallel.
 - **The verifier writes tests from the description only** and does not read the builder's code until the tests exist.
+- **Only the verifier works with the reference data.** Builders don't compare with it themselves. Verifier: watch for results that match the benchmark because the AI *remembers* it (tuned parameters, hard-coded values).
 - **Commit often**, to small branches or straight to `main` — agree which in the first 10 minutes.
 - **Keep `LOG.md`:** every time the AI got something wrong, and how you caught it. This feeds the presentation and the code of conduct.
 - **The presenter builds the slides from the start** (in `slides/`), not at the end.
@@ -53,11 +54,15 @@ Not just to get the answer, but to **show that the answer is right**:
 | Time | |
 |---|---|
 | 14.00–14.10 | Read this, agree on interfaces, split the work |
-| 14.10–15.15 | **Base case:** compute it and compare with the reference |
-| 15.15–15.30 | **Checkpoint:** is the base case validated? If not, decide what to drop. Plan the twist |
+| 14.10–14.45 | **Base case:** compute it; the verifier compares it with the reference |
+| 14.45 | **Twist announced by Marco**, with parameters (or data) nobody has seen before |
+| 14.45–15.30 | **Twist:** no reference answer, so convince yourselves |
 | 15.30–16.00 | *Coffee* |
-| 16.00–16.45 | **Twist:** no reference answer, so convince yourselves |
+| 16.00–16.45 | **Twist, continued** |
 | 16.45–17.00 | **Freeze the code.** Finish the slides (at most 6) |
+
+The base case is short on purpose. The AI has probably seen it before and may solve it
+in one prompt; that is fine, it checks your pipeline. The real test is the twist.
 
 You may continue in the free time before dinner.
 

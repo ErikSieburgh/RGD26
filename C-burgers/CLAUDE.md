@@ -7,15 +7,15 @@ The goal is to **show that the answer is right**, and that the uncertainty is ho
 
 ## Ask who you are working for
 At the start of a session, if you don't know, ask which role the user has:
-1. **Forward model and data:** `burgers/` (reference solver with a convergence check, a fast solver for MCMC, the twist data).
+1. **Forward model:** `burgers/` (reference solver with a convergence check, a fast solver for MCMC).
 2. **Bayesian inference:** `bayes/` (MCMC posterior for ν).
 3. **Neural network:** `pinn/` (PINN learning u and ν together).
-4. **Validation lead and presenter:** designs the twist, coverage and model-fit checks, `LOG.md`, slides.
+4. **Validation lead and presenter:** coverage and model-fit checks (residuals), `LOG.md`, slides.
 
 ## Rules
 - **Work only inside `C-burgers/`.** Other groups use the other folders of this repository.
 - **No leakage of the true value.** Inference code must never read `nu_true` from `data/meta.json` or hard-code 0.01/π. Use the true value only when *evaluating* the results.
-- **The twist is blind.** If the user is person 2 or 3, do not read the code or notes that generate the twist data, and do not guess the model error out loud. The point is to see whether the methods notice it on their own.
+- **The twist is blind.** Marco releases the twist data at 14.45; nobody in the group knows the model error. Do not guess it out loud before the methods have been run. Let the residuals and the posterior show it.
 - **Follow `INTERFACE.md`,** including the results format in `results/`. If it needs to change, say so and let the group agree.
 - **Never edit a test to make it pass.** If a test looks wrong, tell the user.
 - **Keep runs short:** laptops, CPU only, a 2.5-hour session. Small PINNs, short MCMC chains first; scale up only once things work.

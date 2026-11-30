@@ -14,8 +14,9 @@ length numerically for flow **parallel** and **perpendicular** to the stripes.
 
 The singularities at the stripe edges make convergence slow, and that is part of the challenge.
 
-**Twist.** Replace the shear-free stripes with stripes of **finite local slip
-length** *b_s*, or confine the flow to a channel of finite height. No reference is given.
+**Twist (announced at 14.45).** Replace the shear-free stripes with stripes of
+**finite local slip length** *b_s*, or confine the flow to a channel of finite height.
+Marco gives the parameters at 14.45. No reference is given.
 
 ## Roles
 
@@ -40,6 +41,7 @@ Not just to get the answer, but to **show that the answer is right**:
 
 - **Agree on interfaces in the first 10 minutes.** A proposal is in `INTERFACE.md`; change it if you like, then work in parallel.
 - **The verifier writes tests from the description only** and does not read the builder's code until the tests exist.
+- **Only the verifier works with the reference data.** Builders don't compare with it themselves. Verifier: watch for results that match the benchmark because the AI *remembers* it (tuned parameters, hard-coded values).
 - **Commit often**, to small branches or straight to `main` — agree which in the first 10 minutes.
 - **Keep `LOG.md`:** every time the AI got something wrong, and how you caught it. This feeds the presentation and the code of conduct.
 - **The presenter builds the slides from the start** (in `slides/`), not at the end.
@@ -49,11 +51,15 @@ Not just to get the answer, but to **show that the answer is right**:
 | Time | |
 |---|---|
 | 14.00–14.10 | Read this, agree on interfaces, split the work |
-| 14.10–15.15 | **Base case:** compute it and compare with the reference |
-| 15.15–15.30 | **Checkpoint:** is the base case validated? If not, decide what to drop. Plan the twist |
+| 14.10–14.45 | **Base case:** compute it; the verifier compares it with the reference |
+| 14.45 | **Twist announced by Marco**, with parameters (or data) nobody has seen before |
+| 14.45–15.30 | **Twist:** no reference answer, so convince yourselves |
 | 15.30–16.00 | *Coffee* |
-| 16.00–16.45 | **Twist:** no reference answer, so convince yourselves |
+| 16.00–16.45 | **Twist, continued** |
 | 16.45–17.00 | **Freeze the code.** Finish the slides (at most 6) |
+
+The base case is short on purpose. The AI has probably seen it before and may solve it
+in one prompt; that is fine, it checks your pipeline. The real test is the twist.
 
 You may continue in the free time before dinner.
 

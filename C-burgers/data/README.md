@@ -7,5 +7,4 @@ Files `base_noise1pct_r0.csv` … `base_noise1pct_r4.csv`, columns `t,x,u`.
 - True viscosity ν = 0.01/π ≈ 0.0031831
 - Generated from the exact (Cole–Hopf) solution, cross-checked against a fine finite-difference solution
 
-Details in `meta.json`. Twist data (with model error) go in this folder too, with a
-`README` note on how they were generated.
+Details in `meta.json`. Twist data are released at 14.45 in `twist/`.
