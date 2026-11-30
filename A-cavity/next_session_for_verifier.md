@@ -1,108 +1,78 @@
 # Next session: verifier (A-verifier)
 
-Written at the end of the reviewer session (review of milestone 4), 2026-11-30.
-Start from this file alone; details in `doc/review_pressure.md`.
+Written at the end of the reviewer session (review of milestone 3b), 2026-11-30.
+Start from this file alone; details in `doc/review_walls.md`.
 
 ## State
-- `A-main` = `A-reviewer` after this session's merge (see `git log`): builder `8acb683` (milestone 4),
-  your pressure tests `5dca96f`, the review `doc/review_pressure.md`, reference data in `doc/refs/`.
-- Tests on `A-main` (`python -m pytest -q -rf`, from `A-cavity/`): **112 passed, 3 failed, 0 skipped**.
-  The 3 failures are all `test_projection_removes_gradient_fields[1.0 | 2.0 | 1.3]`. No test was changed.
+- `A-main` = `A-reviewer` after this session's merge (see `git log`): builder `6c91caa` (milestone 3b,
+  `lid=` in `advection` / `diffusion`), your 3b tests, the review `doc/review_walls.md`.
+- Tests on `A-main` (`python -m pytest -q -rxf`, from `A-cavity/`): **149 passed, 0 xfailed, 0 failed**.
+  No test was changed by anyone but you.
+- `solve()` in `src/cavity/solver.py` is still a stub.
 
 | # | Milestone | Status |
 |---|---|---|
-| 1 | Grid (`make_grid`) | done, tested |
+| 1 | Grid | done, tested |
 | 2 | Spatial operators, interior, 4th order | done, tested, reviewed |
-| 3a | Wall treatment, pressure part | done: Neumann pressure operator, conservative divergence (reviewed) |
-| 3b | **Wall treatment, momentum part** (lid, tangential no-slip) | **next: your tests first** |
-| 4 | Pressure solve and projection | done, reviewed; 30/33 tests pass, 1 test wrong (below) |
-| 5 | Time stepping to steady state | not started |
-| 6 | `solve(Re, N, aspect)` on nodes, `psi`, `info` | not started |
-| 7 | Convergence study; Ghia comparison (verifier) | harness exists; reference data now in `doc/refs/` |
+| 3 | Wall treatment: pressure (3a), momentum (3b) | done, tested, reviewed |
+| 4 | Pressure solve and projection | done, tested, reviewed |
+| 5 | **Time stepping to steady state** | **next: your tests first** (interface proposed below, group to agree) |
+| 6 | `solve(Re, N, aspect)` | stub |
+| 7 | Convergence study; Ghia comparison (you) | harness and `doc/refs/` exist |
 | 8 | Twist | waits for 6 and 7 |
 
-## Review result for you (milestone 4)
-All builder claims reproduced independently: conservation exact (also with nonzero wall flux), wall-cell
-divergence error exactly −(h/24)u″ (O(h)), 4th order from the second cell on, `1ᵀA ≈ 0`, spectrum of the
-pressure operator real and ≤ 0. Nothing tuned; independence kept.
+## Review result for you (milestone 3b)
+All builder claims reproduced with an **independent** manufactured field (trig, not yours): advection
+order 4.0, diffusion ≈ 3 locally, Dirichlet ≈ 4; lid weights +3.3524 / −0.3048 (/h²) confirmed by an
+independent Vandermonde solve; `lid=None` bit-identical to before; diffusion spectrum real, negative.
 
-**Finding 12 (yours): the disputed test.** The cubic φ = f(x) f(y/H), f = 2s³ − 3s², is reproduced
-exactly by every 4-node stencil, so `p = φ` solves the discrete pressure equation exactly and the residual
-is round-off (reviewer: 9.7e-15, 3.2e-14, 1.5e-13 at N = 16, 32, 64). The test fails while proving nothing.
-**Ruling proposal (you decide):**
-1. Change φ to a field no 4-node stencil reproduces, with zero normal derivative on the walls:
-   `f(s) = s²(1−s)²` (reviewer measured order 3.71 / 3.88 / 3.81 at aspects 1 / 2 / 1.3) or `cos(πs)`
-   (3.81 / 3.93 / 3.88). A non-polynomial φ cannot become exact if stencils widen.
-2. Keep `min_order = 1.5`.
-3. Optionally keep the cubic as a separate exactness test (residual < 1e-10, no order fit).
+**Finding 19 (yours, should fix): thresholds too weak.** `NEAR_WALL_MIN` (≥ 1 diffusion, ≥ 2 advection) and
+`DIRICHLET_MIN` (≥ 2) are 2 orders below the code; a regression to a 2nd-order closure would pass.
+Proposal (you decide): diffusion ≥ 2.5, advection ≥ 3.5, Dirichlet ≥ 3.5, tol 0.3. Lowest measured
+values (builder and reviewer): 2.75, 3.70, 3.73.
 
-Other notes touching tests (optional): `pressure_matrix` and `Discretization.operator` have no direct test
-(finding 15; covered indirectly, matrix = function to 1e-12); `Scheme.second()` still untested (old
-finding 7).
-
-## Next milestone (3b): momentum wall closures. Proposal, for the group to agree
-**Problem.** u lives at cell-centre heights, so the lid (u = 1 at y = H) and the bottom (u = 0 at y = 0)
-have no node in the u array; likewise v = 0 on x = 0 and x = 1 has no node in the v array. Today the
-near-wall rows of `d2dy2(u)`, `ddy(u)`, `interp(u → v)` (along y), `d2dx2(v)`, `ddx(v)`, `interp(v → u)`
-(along x) are one-sided extrapolations that ignore the walls. The normal velocities are already in the
-arrays (wall faces) and need nothing new.
-
-**Proposed interface** (minimal; the twist changes only `aspect` and `Re`):
+## Milestone 5: time stepping. Proposal, for the group to agree, then `SPEC.md`
 ```python
-# src/cavity/operators.py
-advection(g, u, v, *, lid=None) -> (Au, Av)
-diffusion(g, u, v, *, lid=None) -> (Lu, Lv)
-#  lid=None : as today (no tangential wall values; interior tests unchanged)
-#  lid=U    : cavity walls: tangential u = U on y = H, u = 0 on y = 0; tangential v = 0 on x = 0, 1.
-#             Normal velocities are taken from the wall faces of the u, v arrays, as today.
-#  Outputs are only meaningful on INTERIOR faces: Au, Lu at u[:, 1:-1]; Av, Lv at v[1:-1, :].
+# src/cavity/timestep.py
+rhs(g, u, v, Re, *, lid=1.0) -> (Fu, Fv)
+#   -advection(lid) + diffusion(lid)/Re on interior faces; wall faces of Fu, Fv are 0
+step(g, u, v, dt, Re, *, lid=1.0) -> (u, v)
+#   Williamson 2N low-storage RK3, A = (0, -5/9, -153/128), B = (1/3, 15/16, 8/15):
+#   for k: q = A[k] q + dt*rhs(u); u = u + B[k] q; u = project(u)   (projection after EVERY substage)
+#   wall faces never change; lid enters every substage through rhs only
+stable_dt(g, u, v, Re, *, sigma=0.8) -> float
+#   dt = sigma / (a_c/sqrt(3) + a_d/2.51),
+#   a_c = 1.4 (max|u|/dx + max|v|/dy),  a_d = 12 / (Re min(dx,dy)^2)
 ```
-How the wall value enters (ghost cell or a wall-inclusive stencil: the builder's `fd_weights` already
-handles non-uniform nodes, e.g. {0, h/2, 3h/2, …}) is the builder's choice; the tests below must not
-depend on it.
+Steady state: `res = max|u^{n+1} − u^n| / dt` over interior faces < `tol` (default 1e-8); `info` reports
+iterations, residual, runtime. The reviewer checked the coefficients exactly (sympy): stability function
+1 + z + z²/2 + z³/6, stage times (0, 1/3, 3/4), measured order 3.0, limits √3 (imaginary) and 2.51 (real).
+Projection after each substage = RK3 on `du/dt = P F(u)` exactly (P linear, idempotent), so velocity is
+3rd order and the steady state does not depend on dt.
 
-**What the tests must show** (aspects 1, 2, 1.3; N = 16, 32, 64; fitted orders as in `check_order`):
-1. **Interior unchanged:** at ≥ MARGIN from the walls, `lid=U` gives the same Au, Av, Lu, Lv as `lid=None`
-   (to round-off), and the existing 4th-order tests still pass.
-2. **Local consistency next to the walls**, on a smooth manufactured field that satisfies the cavity wall
-   values (u(x,0) = 0, u(x,H) = U, v(0,y) = v(1,y) = 0; normal wall values free, they are in the arrays;
-   e.g. u = U (y/H)³ + sin(πy/H)·a(x,y)): max error over **all interior faces** in the first rows next to
-   each wall converges at order **≥ 1 for diffusion** and **≥ 2 for advection**. (A classic linear ghost
-   cell gives O(1) local error in d2dy2 and fails this: group decision below.)
-3. **Global accuracy (method-independent):** solve the steady Dirichlet problem `diffusion(g, u, v; lid) = f`
-   for u on interior faces (assemble the affine map by columns at N ≤ 32, as `pressure_checks.assemble`
-   does), with f the exact Laplacian of the manufactured field: max error over all interior faces converges
-   at order **≥ 2**.
-4. **The wall value is used:** `diffusion(lid=U) − diffusion(lid=0)` is nonzero only in the rows within
-   stencil reach of y = H, is linear in U (U = 1, 2 give exactly twice the change), and Lv does not change.
-   For advection: Au and Av change only near y = H (Av through `interp(u → v)`).
-5. **Signs:** with u = 0 inside and `lid=1`, Lu in the top row of u (next to the lid) is positive: the lid
-   drags the fluid in +x. (Rows further down may get either sign from a wide stencil; don't test them.)
+**Tests to write** (full table with reasons in `doc/review_walls.md`, Part 2):
+- T2 temporal order by **self-convergence** at fixed N = 16 (Re 100, aspects 1, 1.3; T = 0.1; dt, dt/2, dt/4
+  vs dt/32): order ≥ 2.7. No forcing interface needed.
+- T3 divergence ≤ 1e-10·max|u| after every step; T4 normal wall faces stay exactly 0.
+- T5 steady state reached (N = 16, Re = 100, from rest), no NaN; T6 steady u, v at σ = 0.8 and 0.4 agree
+  to ≤ 1e-6.
+- T7 stable for 200 steps at `stable_dt(0.8)`, Re 100 and 1000, N 16 and 32.
+- T8 lid = 0: E(T) < E(0) (not per step: the projection is not orthogonal).
+- T9 physics sanity, not Ghia: u > 0 below the lid at x = 0.5; recirculation (u < 0) lower on the centreline.
+- Test the harness first on a fake `step` (e.g. exact RK3 on a linear ODE system), as before.
+Out of scope: the pressure value, `psi`, Ghia (milestone 7), implicit stepping, corner regularisation.
 
-**Tolerances:** orders with tol 0.3 as in `check_order`; "unchanged / zero" to 1e-12 relative; finite
-everywhere.
-
-**Out of scope:** pointwise values at the four corners (the corner singularity u = 1 meets u = 0 is
-deliberately not tested; the manufactured field avoids it); time stepping, `solve()`, the projection with
-the lid (the lid is tangential, it never enters the divergence); skew-symmetric advection; performance.
-
-## Decisions taken and still open
-- Proposed for agreement (reviewer recommends): **accept the flux-form divergence closure** (O(h) in one
-  cell per wall is unavoidable for exact conservation with uniform weights; the 2nd-order alternative is
-  not better). Then record it in `SPEC.md` with the grid, operator and pressure interfaces.
-- Open: the `lid` interface above; whether near-wall local consistency (test 2) is required or only global
-  order 2 (test 3). Reviewer recommends requiring both: the wall shear (vorticity, ψ near the walls) depends
-  on the near-wall rows.
-- Open: make the removed incompatible part visible (`lam` = net wall flux; finding 13), for milestone 5.
-- For milestone 5 (builder): the pressure operator is **not symmetric**, so no CG; factorise once (LU).
-  The projection is not orthogonal (worst-case energy gain 1.5 %, N-independent).
-- Reference data: `doc/refs/` now has Ghia (Tables I, II, V), Botella & Peyret, Marchi et al.; read
-  `doc/refs/README.md` before writing tolerances: Ghia's extrema are 1.5–3.3 % below the converged values,
-  and Ghia's u at y = 0.0703 is likely a misprint. Still needs a check by a second person.
+## Open decisions for the group
+1. The milestone-5 interface above, into `SPEC.md`.
+2. Corners (finding 22): reviewer recommends **no** lid regularisation for the Ghia case (SPEC defines
+   u = 1 on the whole lid); optional regularised run as a separate order check.
+3. Flux-form divergence closure and the grid/operator/pressure interfaces into `SPEC.md` (findings 8, 18).
+4. High-Re twist: the inviscid linearised advection grows slowly with N (finding 21); with viscosity it is
+   N-independent up to Re = 1000. Keep an eye on it if the twist has Re ≳ 3000.
 
 ## Read first
-`doc/review_pressure.md`, `tests/pressure_checks.py:230-261`, `tests/discretization_checks.py` (header).
-Write the milestone-3b tests from this file and `SPEC.md`, not from `src/` (the rule in `CLAUDE.md`).
+`doc/review_walls.md` (Part 2), `SPEC.md`, `src/cavity/pressure.py` docstring (interface of `project`
+only). Write the milestone-5 tests from this file and `SPEC.md`, not from `src/`.
 
 ## Suggested `doc/LOG.md` lines
 (added to `doc/LOG.md` in this session; see there)
