@@ -47,3 +47,32 @@ def evaluate(x, y, aspect=1.0) -> dict:
     return {"u": u, "v": v, "ux": ux, "uy": uy, "vx": vx, "vy": vy,
             "adv_u": u * ux + v * uy, "adv_v": u * vx + v * vy,
             "lap_u": uxx + uyy, "lap_v": vxx + vyy, "div": ux + vy}
+
+
+# Separate fields for the pressure gradient and the divergence: a scalar p, and a
+# velocity field that is NOT divergence-free (so the divergence has something to measure).
+P_MODES = [(1.0, 1.7 * np.pi, 0.3, 1.2 * np.pi, 1.1), (0.4, 0.9 * np.pi, 2.2, 2.3 * np.pi, 0.5)]
+U_MODES = [(1.0, 1.4 * np.pi, 0.9, 0.7 * np.pi, 0.1), (0.3, 2.6 * np.pi, 0.2, 1.9 * np.pi, 1.4)]
+V_MODES = [(0.8, 0.6 * np.pi, 1.3, 1.6 * np.pi, 0.8), (0.5, 2.2 * np.pi, 0.6, 1.1 * np.pi, 2.0)]
+
+
+def _sum(modes, x, y, aspect, i, j):
+    """sum A * d^i/dx^i sin(a x + p) * d^j/dy^j sin(b y / H + q)."""
+    out = 0.0
+    for A, a, p, b, q in modes:
+        out = out + A * _derivs(a, p, x)[i] * _derivs(b / aspect, q, y)[j]
+    return out
+
+
+def pressure(x, y, aspect=1.0) -> dict:
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    s = lambda i, j: _sum(P_MODES, x, y, aspect, i, j)
+    return {"p": s(0, 0), "px": s(1, 0), "py": s(0, 1), "lap_p": s(2, 0) + s(0, 2)}
+
+
+def compressible(x, y, aspect=1.0) -> dict:
+    """u, v and the exact divergence; u and v may be evaluated at different points."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    return {"u": _sum(U_MODES, x, y, aspect, 0, 0), "v": _sum(V_MODES, x, y, aspect, 0, 0),
+            "ux": _sum(U_MODES, x, y, aspect, 1, 0), "vy": _sum(V_MODES, x, y, aspect, 0, 1),
+            "div": _sum(U_MODES, x, y, aspect, 1, 0) + _sum(V_MODES, x, y, aspect, 0, 1)}

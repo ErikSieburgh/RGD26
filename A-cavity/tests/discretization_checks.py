@@ -15,7 +15,13 @@ PROPOSED INTERFACE (not yet in SPEC.md; the group must agree on it):
     Outputs have the same shapes as u and v. Convective or conservative form are
     both fine: they agree for the divergence-free test field.
 
-What is tested: the truncation error of each of the four terms, at points at
+    def gradient(g, p) -> (Gx, Gy)           p (Ny, Nx) at g["p_at"];
+                                             Gx = dp/dx at u-points, Gy = dp/dy at v-points
+    def divergence(g, u, v) -> D             D = du/dx + dv/dy at cell centres, (Ny, Nx)
+    def pressure_laplacian(g, p) -> L        the operator the pressure equation uses, (Ny, Nx)
+                                             must equal divergence(gradient(p)) in the interior
+
+What is tested: the truncation error of each term, at points at
 least MARGIN from every wall, on a smooth manufactured field (mms.py). Wall
 closures are NOT tested here: they depend on how the boundary conditions are
 applied, which is a later milestone.
@@ -25,7 +31,7 @@ from __future__ import annotations
 import numpy as np
 
 import harness as h
-from mms import evaluate
+from mms import compressible, evaluate, pressure
 
 MARGIN = 0.2              # physical distance from the walls; >= 3 cells at N = 16
 NS = (16, 32, 64)
@@ -50,9 +56,13 @@ def operator_errors(advection, diffusion, g, aspect=1.0) -> dict:
     Au, Av = advection(g, eu["u"], ev["v"])
     Lu, Lv = diffusion(g, eu["u"], ev["v"])
     mu, mv = _interior(Xu, Yu, aspect), _interior(Xv, Yv, aspect)
+    return _errors((("adv_u", Au, eu["adv_u"], mu), ("adv_v", Av, ev["adv_v"], mv),
+                    ("lap_u", Lu, eu["lap_u"], mu), ("lap_v", Lv, ev["lap_v"], mv)))
+
+
+def _errors(items) -> dict:
     out = {}
-    for name, num, ex, m in (("adv_u", Au, eu["adv_u"], mu), ("adv_v", Av, ev["adv_v"], mv),
-                             ("lap_u", Lu, eu["lap_u"], mu), ("lap_v", Lv, ev["lap_v"], mv)):
+    for name, num, ex, m in items:
         num = np.asarray(num, float)
         if num.shape != ex.shape or not np.all(np.isfinite(num[m])):
             out[name] = float("inf")
@@ -61,16 +71,54 @@ def operator_errors(advection, diffusion, g, aspect=1.0) -> dict:
     return out
 
 
+def pressure_errors(gradient, divergence, g, aspect=1.0) -> dict:
+    """Max interior error of dp/dx, dp/dy (pressure field) and of the divergence
+    (a field that is NOT divergence-free)."""
+    Xp, Yp = _points(g, "p")
+    Xu, Yu = _points(g, "u")
+    Xv, Yv = _points(g, "v")
+    Gx, Gy = gradient(g, pressure(Xp, Yp, aspect)["p"])
+    D = divergence(g, compressible(Xu, Yu, aspect)["u"], compressible(Xv, Yv, aspect)["v"])
+    return _errors((
+        ("grad_x", Gx, pressure(Xu, Yu, aspect)["px"], _interior(Xu, Yu, aspect)),
+        ("grad_y", Gy, pressure(Xv, Yv, aspect)["py"], _interior(Xv, Yv, aspect)),
+        ("div", D, compressible(Xp, Yp, aspect)["div"], _interior(Xp, Yp, aspect))))
+
+
+def poisson_mismatch(gradient, divergence, pressure_laplacian, g, aspect=1.0, seed=0) -> float:
+    """max |L(p) - D(G(p))| / max |L(p)| over interior cell centres, for a RANDOM p.
+
+    Zero (round-off) only if the pressure equation uses exactly the discrete
+    divergence of the discrete gradient. Any other Laplacian, even a 4th-order
+    one, leaves a divergence in the velocity after the projection."""
+    Xp, Yp = _points(g, "p")
+    p = np.random.default_rng(seed).standard_normal(Xp.shape)
+    L = np.asarray(pressure_laplacian(g, p), float)
+    DG = np.asarray(divergence(g, *gradient(g, p)), float)
+    m = _interior(Xp, Yp, aspect)
+    if L.shape != DG.shape or not (np.all(np.isfinite(L[m])) and np.all(np.isfinite(DG[m]))):
+        return float("inf")
+    return float(np.max(np.abs(L[m] - DG[m])) / np.max(np.abs(L[m])))
+
+
 def observed_orders(make_grid, advection, diffusion, aspect=1.0, Ns=NS) -> dict:
-    """{term: (order, [errors])}, order from a least-squares fit over Ns."""
-    errs = {c: [] for c in COMPONENTS}
-    for N in Ns:
-        e = operator_errors(advection, diffusion, make_grid(N, aspect), aspect)
-        for c in COMPONENTS:
-            errs[c].append(e[c])
+    """{term: (order, [errors])} for advection and diffusion."""
+    return orders_from(make_grid, lambda g: operator_errors(advection, diffusion, g, aspect),
+                       aspect, Ns)
+
+
+def pressure_orders(make_grid, gradient, divergence, aspect=1.0, Ns=NS) -> dict:
+    """{term: (order, [errors])} for the gradient and the divergence."""
+    return orders_from(make_grid, lambda g: pressure_errors(gradient, divergence, g, aspect),
+                       aspect, Ns)
+
+
+def orders_from(make_grid, error_fn, aspect, Ns=NS) -> dict:
+    """Order from a least-squares fit of log(error) vs log(1/N) over Ns."""
+    runs = [error_fn(make_grid(N, aspect)) for N in Ns]
     out = {}
-    for c in COMPONENTS:
-        es = errs[c]
+    for c in runs[0]:
+        es = [r[c] for r in runs]
         if not all(np.isfinite(es)) or min(es) <= 0:
             out[c] = (float("nan"), es)
         else:

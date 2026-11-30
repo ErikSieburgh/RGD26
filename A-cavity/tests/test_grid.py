@@ -9,7 +9,8 @@ from grid_checks import check_grid, field_shapes
 grid_mod = pytest.importorskip("cavity.grid", reason="cavity.grid not written yet")
 make_grid = grid_mod.make_grid
 
-CASES = [(32, 1.0), (64, 1.0), (17, 1.0), (32, 2.0), (16, 1.5), (20, 0.5)]
+# (16, 1.3): N * aspect = 20.8 is not a whole number, so Ny = 21 and dy = 1.3/21 != dx.
+CASES = [(32, 1.0), (64, 1.0), (17, 1.0), (32, 2.0), (16, 1.5), (20, 0.5), (16, 1.3)]
 
 
 @pytest.mark.parametrize("N, aspect", CASES)

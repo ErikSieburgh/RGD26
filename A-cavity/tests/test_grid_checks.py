@@ -8,7 +8,7 @@ from grid_checks import check_grid
 from ref_grid import ref_grid
 
 # Rectangular: square and deeper/shallower cavities; odd N included.
-CASES = [(32, 1.0), (17, 1.0), (16, 2.0), (16, 1.5), (10, 0.5)]
+CASES = [(32, 1.0), (17, 1.0), (16, 2.0), (16, 1.5), (10, 0.5), (16, 1.3)]  # 1.3: dy != dx
 
 
 @pytest.mark.parametrize("N, aspect", CASES)
@@ -50,3 +50,10 @@ def test_checks_detect_breakage(name, breakage, expected):
     breakage(g)
     probs = check_grid(g, N, aspect)
     assert any(expected in p for p in probs), probs
+
+
+def test_dy_equal_to_dx_is_caught_when_N_aspect_not_whole():
+    """dy must be aspect / Ny, not dx, when N * aspect is not a whole number."""
+    g = ref_grid(16, 1.3)
+    g["dy"] = g["dx"]
+    assert any("dy =" in p for p in check_grid(g, 16, 1.3))
