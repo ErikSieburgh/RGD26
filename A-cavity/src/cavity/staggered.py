@@ -8,17 +8,16 @@ Locations (see grid.py): p at (xc, yc), u at (xf, yc), v at (xc, yf). Arrays are
 indexed [j, i], walls included, no ghost cells. Signs: advection is +(u.grad)u,
 diffusion is the plain Laplacian (no 1/Re).
 
-Walls: rows next to a wall use one-sided stencils (chosen in stencils.py), and
-the pressure Laplacian ignores the wall-normal gradient (see pressure_laplacian).
-How the no-slip and lid conditions enter is NOT decided yet; it belongs in
-stencils.stencil_window and StaggeredOperators._wall_normal_zeroed, not in the API.
+Walls: no boundary condition is applied here. Rows next to a wall use one-sided
+stencils (chosen in stencils.stencil_window) only so that every output is finite;
+they use no wall values. How no-slip, the lid and the pressure condition enter is
+NOT decided yet (open group decision).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
-import scipy.sparse as sp
 
 from .ops1d import along_x, along_y, matrix_1d
 
@@ -108,34 +107,12 @@ class StaggeredOperators:
         return along_x(self.x.D_fc, u) + along_y(self.y.D_fc, v)
 
     def pressure_laplacian(self, p):
-        """The operator of the pressure equation: divergence(gradient(p)) with the
-        wall-normal gradient set to zero, because the velocity on the walls is fixed
-        by the boundary condition and is not corrected by the pressure. Equal to
-        divergence(gradient(p)) away from the walls."""
-        Gx, Gy = self.gradient(p)
-        return self.divergence(*self._wall_normal_zeroed(Gx, Gy))
-
-    def pressure_laplacian_matrix(self) -> sp.csr_matrix:
-        """pressure_laplacian as a sparse (Nx*Ny, Nx*Ny) matrix acting on p.ravel()."""
-        X, Y = self.x, self.y
-        Lx = X.D_fc @ self._interior_faces(self.Nx + 1) @ X.D_cf
-        Ly = Y.D_fc @ self._interior_faces(self.Ny + 1) @ Y.D_cf
-        return (sp.kron(sp.identity(self.Ny), Lx) + sp.kron(Ly, sp.identity(self.Nx))).tocsr()
+        """The operator of the pressure equation: divergence(gradient(p)), exactly,
+        so that a projection leaves no discrete divergence. No pressure boundary
+        condition is applied (open group decision)."""
+        return self.divergence(*self.gradient(p))
 
     # -- helpers --------------------------------------------------------------
-
-    @staticmethod
-    def _wall_normal_zeroed(Gx, Gy):
-        Gx, Gy = Gx.copy(), Gy.copy()
-        Gx[:, [0, -1]] = 0.0
-        Gy[[0, -1], :] = 0.0
-        return Gx, Gy
-
-    @staticmethod
-    def _interior_faces(n_faces: int) -> sp.dia_matrix:
-        keep = np.ones(n_faces)
-        keep[[0, -1]] = 0.0
-        return sp.diags(keep)
 
     def _velocity(self, u, v):
         return self._field(u, self.shape_u, "u"), self._field(v, self.shape_v, "v")

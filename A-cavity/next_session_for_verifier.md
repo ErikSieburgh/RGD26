@@ -25,27 +25,21 @@ Written at the end of the builder session (spatial discretization), 2026-11-30.
 ## Assumptions to check (not in SPEC.md)
 1. Advection is the **convective** form `u du/dx + v du/dy`; the other velocity component is
    interpolated with 4th-order stencils (x then y).
-2. `pressure_laplacian(p)` = `divergence(gradient(p))` with the **wall-normal gradient set to zero**
-   (velocity on the walls is fixed by the BC, not corrected by pressure). It equals
-   `divergence(gradient(p))` exactly away from the walls; it differs in the first cells next to a
-   wall. Constants are in its null space (checked: `L @ 1` ~ 1e-13).
-3. Rows next to the walls use one-sided stencils of the same width (lower order). They ignore the
-   wall values (lid velocity, no-slip) for tangential velocity: placeholder until the walls are decided.
-4. `StaggeredOperators.pressure_laplacian_matrix()` (sparse) matches `pressure_laplacian` to 1e-16;
-   intended for the Poisson milestone, not tested by you yet.
+2. `pressure_laplacian(p)` = `divergence(gradient(p))` exactly, everywhere, as your interface
+   says. No pressure boundary condition is applied.
+3. **No boundary conditions are implemented.** Rows next to the walls use one-sided stencils of the
+   same width (lower order), only so the output is finite; they use no wall values (lid, no-slip).
 
 ## Open decisions for the group
 1. Operator and grid interfaces into SPEC.md.
-2. Walls: how no-slip and the lid enter (ghost values or wall nodes in the stencils), and which
-   order is acceptable next to the walls. In the code this changes only `stencil_window` /
-   `AxisOperators` and `StaggeredOperators._wall_normal_zeroed`.
+2. Walls: how no-slip, the lid and the pressure condition enter (ghost values or wall nodes in
+   the stencils), and which order is acceptable next to the walls. In the code this belongs in
+   `stencil_window` / `AxisOperators`, not in the public interface.
 
 ## Next steps
 1. `git fetch && git merge origin/A-main`, run `pytest -q -rf`; then read `src/cavity/` (start with
    `operators.py`, then `staggered.py`). Check nothing is tuned to your manufactured fields.
 2. Once the walls are decided: wall-closure order tests.
-3. A test for the pressure-equation matrix (e.g. `pressure_laplacian_matrix() @ p.ravel()` vs
-   `pressure_laplacian`) if you want it in the interface.
 
 ## Read first
 `prompts/builder_operators.md`, `src/cavity/operators.py`, `src/cavity/staggered.py`.

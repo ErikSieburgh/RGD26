@@ -42,11 +42,10 @@ grid.py            make_grid (existing)
   derivative 5, collocated second derivative 5 (4th order, symmetric, in the interior).
   `Scheme.second()` exists for cross-checks. `StaggeredOperators(g, scheme)` builds the 1D
   matrices once per axis and offers `advection`, `diffusion`, `gradient`, `divergence`,
-  `pressure_laplacian`, `pressure_laplacian_matrix`.
+  `pressure_laplacian`. Nothing beyond what `tests/test_operators.py` covers.
   - Advection: convective form; the other velocity component is interpolated (4th order, x then y).
-  - `pressure_laplacian(p) = divergence(gradient(p))` with the wall-normal gradient zeroed
-    (the walls' velocity is set by the boundary condition, so it does not feel the pressure).
-    It equals `divergence(gradient(p))` exactly away from the walls.
+  - `pressure_laplacian(p) = divergence(gradient(p))`, exactly, everywhere. No pressure
+    boundary condition: that is part of the (undecided) wall treatment.
 - **L3** validates shapes (`ValueError` with the expected shape) and delegates.
 
 ## Not in this milestone
@@ -64,8 +63,7 @@ Wall boundary conditions (no-slip, lid), their order near walls, the Poisson sol
   nothing that passed before fails.
 - Builder sanity checks pass (not committed; `tests/` belongs to the verifier): `fd_weights`
   reproduces `[1,-27,27,-1]/24`, `[-1,9,9,-1]/16`, `[-1,16,-30,16,-1]/12`; `Scheme.second()`
-  shows order ~2 in the verifier's checks; `pressure_laplacian_matrix() @ p.ravel()` equals
-  `pressure_laplacian(p)`; no NaN anywhere, wall rows included.
+  shows order ~2 in the verifier's checks; no NaN anywhere, wall rows included.
 
 ## End of session
 Write `next_session_for_verifier.md` (state, test result, observed orders, assumptions, open

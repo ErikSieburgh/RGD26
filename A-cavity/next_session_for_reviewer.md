@@ -1,41 +1,45 @@
 # Next session: reviewer (A-reviewer)
 
-Written at the end of the builder session, 2026-11-30.
+Written at the end of the builder session (spatial discretization), 2026-11-30.
+Start from `prompts/reviewer_operators.md`.
 
 ## State
-- `A-builder` pushed to `fork`, and merged into `A-main` (fast-forward), also pushed: `fork/A-main` = `552dcc3`. It contains:
-  - `1d1bf45`, `86d388d` verifier: harness on analytical fields, grid tests (merged from `fork/A-verifier`)
-  - `1f5850c` merge of `fork/A-verifier` into `A-builder`
-  - `3e33a78` builder: `src/cavity/grid.py`, `make_grid(N, aspect)`
-  - the commit that adds this file and the hand-off rule in `CLAUDE.md`
-- Tests on `A-builder`: 65 passed, 0 skipped (`cd A-cavity && .venv/bin/python -m pytest -q`).
-- `solve()` in `src/cavity/solver.py` is still a stub (`NotImplementedError`).
-- To get it: `git fetch fork && git switch A-reviewer && git merge fork/A-main`.
+- `A-builder` (local): `bd7a035` merge of `fork/A-verifier` (operator tests), `439acc5` operators,
+  plus the commit that adds this file. **Not pushed yet**; once pushed it is merged into `A-main`.
+- `fork/A-main` = `f28fb54` (grid only) until then. `fork/A-reviewer` = `65a8d72`: it has not merged
+  `A-main` yet.
+- Tests on `A-builder`: **68 passed, 0 failed, 0 skipped**.
+- `solve()` in `src/cavity/solver.py` is still a stub.
 
-## Done in the builder session
-- Python 3.11 venv in `A-cavity/.venv` from `requirements.txt` (not committed; each laptop makes its own).
-- Merged the verifier's harness and grid tests; wrote `grid.py` to the verifier's proposed interface without reading `tests/ref_grid.py`. No test was changed.
-- Pushed `A-builder` and merged it into `A-main` on the fork.
-- Not done: no solver.
+## Done since your last note
+- Verifier: order tests for advection, diffusion, gradient, divergence (4th order, interior,
+  aspects 1, 2, 1.3) and the pressure-equation consistency test (`tests/test_operators.py`).
+- Builder: `src/cavity/operators.py` and three lower levels (`staggered.py`, `ops1d.py`,
+  `stencils.py`). Observed orders 3.89 to 3.99; `Scheme.second()` gives ~2.0 in the same tests.
+- `prompts/`: session briefs (`builder_operators.md`, `reviewer_operators.md`).
 
 ## Open decisions for the group
-1. **Grid interface** (`make_grid`, proposed in `tests/grid_checks.py`) is not in `SPEC.md`. Agree and add it.
-   `Ny = round(N * aspect)`, `dy = aspect / Ny`: if `N * aspect` is not an integer, `dy != dx`. OK for the twist?
-2. **Harness assumptions** in `scripts/harness.py` (marked `ASSUMPTION`), to confirm or change:
-   - `solve()` output on nodes with walls: `Nx = N + 1`, `Ny = round(N * aspect) + 1`. The solver works on a staggered grid, so it must interpolate `u`, `v`, `psi` to these nodes.
-   - Sign: `u = dpsi/dy`, `v = -dpsi/dx`, so the clockwise primary vortex has `psi < 0`.
-   - `info` keys: `iterations`, `residual`, `runtime`.
+1. Grid interface (`make_grid`, `tests/grid_checks.py`) and operator interface
+   (`tests/discretization_checks.py` header) into `SPEC.md`.
+2. Builder assumption: convective advection form.
+3. Walls (nothing implemented yet): how no-slip, the lid and the pressure condition enter, and
+   which order is acceptable next to the walls.
+4. Harness assumptions in `scripts/harness.py` (`ASSUMPTION`): `solve()` output on nodes with walls,
+   `Nx = N + 1`, `Ny = round(N * aspect) + 1`; `u = dpsi/dy`, `v = -dpsi/dx` (`psi < 0` in the
+   primary vortex); `info` keys `iterations`, `residual`, `runtime`.
 
-## Next steps (reviewer)
-1. Merge `fork/A-main` into `A-reviewer` (see State). Push to `fork`, never `origin`. From now on, every role merges its own branch into `A-main` when it pushes (rule in `CLAUDE.md`).
-2. Get the group to agree on the open decisions above; record them in `SPEC.md`.
-3. Review `src/cavity/grid.py` against `tests/grid_checks.py` and the physics (staggered MAC layout, walls on faces).
-4. Transcribe Ghia, Ghia & Shin (1982), Re = 100, from the paper (not from memory) into `doc/refs/` in the SPEC format; note the table numbers.
-5. Start `doc/slides/` and keep `doc/LOG.md`.
+## Next steps
+1. Once the builder has pushed: merge `fork/A-main` into `A-reviewer`, run the tests.
+2. Review the operators with the checklist in `prompts/reviewer_operators.md`.
+3. Get decisions 1 to 4 agreed; record them in `SPEC.md`.
+4. Ghia Re = 100 into `doc/refs/`, transcribed from the paper, table numbers noted, double-checked.
+5. `doc/LOG.md` and `doc/slides/`.
 
 ## Read first
-`SPEC.md`, `CLAUDE.md`, `tests/grid_checks.py`, `scripts/harness.py` (header), `src/cavity/grid.py`.
+`prompts/reviewer_operators.md`, `SPEC.md`, `next_session_for_verifier.md` (builder assumptions),
+`src/cavity/operators.py`.
 
 ## Suggested `doc/LOG.md` lines
 | 2026-11-30 | builder | Claude gave `.venv/bin/python -m pytest -q` without saying it must run from `A-cavity/` | command failed from repo root: "No such file or directory" | ran it from `A-cavity/`; SPEC already says to run everything from there |
-| 2026-11-30 | builder | Claude listed `65a8d72` as unpushed in this hand-off, though it was already on the fork | `git status` said "ahead 5" where Claude expected 6 | fixed the list before pushing |
+| 2026-11-30 | builder | Claude listed `65a8d72` as unpushed in a hand-off, though it was already on the fork | `git status` said "ahead 5" where Claude expected 6 | fixed the list before pushing |
+| 2026-11-30 | verifier/builder | (no error) operator order tests, written before the code, passed first time | same code at 2nd order measured 2.0 | evidence the tests detect the order |
