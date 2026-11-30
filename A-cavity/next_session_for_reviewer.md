@@ -4,11 +4,10 @@ Written at the end of the builder session (spatial discretization), 2026-11-30.
 Start from `prompts/reviewer_operators.md`.
 
 ## State
-- `A-builder` (local): `bd7a035` merge of `fork/A-verifier` (operator tests), `439acc5` operators,
-  plus the commit that adds this file. **Not pushed yet**; once pushed it is merged into `A-main`.
-- `fork/A-main` = `f28fb54` (grid only) until then. `fork/A-reviewer` = `65a8d72`: it has not merged
-  `A-main` yet.
-- Tests on `A-builder`: **68 passed, 0 failed, 0 skipped**.
+- `fork/A-main` = `fork/A-builder` = `7f1f793` (plus the commit that adds this version of the
+  note): verifier's operator tests (`bd7a035`), operators (`439acc5`), scope trimmed to what the
+  tests cover (`7f1f793`). `fork/A-reviewer` = `65a8d72`: it has not merged `A-main` yet.
+- Tests on `A-main`: **68 passed, 0 failed, 0 skipped**.
 - `solve()` in `src/cavity/solver.py` is still a stub.
 
 ## Done since your last note
