@@ -21,3 +21,13 @@ At the start of a session, if you don't know, ask which role the user has:
 - **Keep runs short:** this runs on laptops during a 2.5-hour session. Start coarse (N = 32 or 64) and refine only for the convergence study.
 - **Log your mistakes.** When the user catches an error of yours, or you notice one, suggest a line for `doc/LOG.md`.
 - **Work on your role's branch** (`A-builder`, `A-verifier`, `A-reviewer`), never directly on `main`; see `SPEC.md`. Commit small and often. Don't commit large output files.
+
+## Hand-off between sessions (always)
+- **At the start of a session**, read `next_session_for_<your role>.md` in this folder if it exists (`verifier`, `builder` or `reviewer`).
+- **At the end of every session**, write `next_session_for_<role>.md` for the role that works next, without being asked. If unsure which role is next, ask the user. Overwrite the old file; keep it short. It is a prompt the next session can start from:
+  - state: branch, last commits, pushed or not, test result (`passed / skipped / failed`);
+  - what this session did, and what it deliberately did not do;
+  - open decisions for the group (interface changes, assumptions not yet in `SPEC.md`);
+  - the next concrete steps, and the files to read first;
+  - suggested lines for `doc/LOG.md`, if any.
+- Commit it together with the session's work.

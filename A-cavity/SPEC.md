@@ -58,7 +58,7 @@ Run everything from inside `A-cavity/`: `pytest` finds the code in `src/` throug
 
 ## Branches and worktrees
 
-`main` holds the starting files. **Each role has its own branch**, already created from `main`: `A-builder`, `A-verifier`, `A-reviewer`. All of them start with the same files.
+`main` holds the starting files and is shared with groups B and C. **Group A integrates on its own branch `A-main`**, created from `main`, so the other groups' merges stay out of our work. **Each role has its own branch**, already created from `main`: `A-builder`, `A-verifier`, `A-reviewer`. All of them start with the same files.
 
 ```bash
 git clone https://github.com/Fluids-Surfaces-Group/RGD26.git
@@ -73,8 +73,8 @@ git worktree add ../RGD26-A-verifier A-verifier
 ```
 
 - **Commit and push to your own branch** (`git push`). Nobody else writes to it, so there are no conflicts.
-- **The reviewer merges into `main`** (the orchestrator role): `git switch main && git pull && git merge origin/A-builder && git push`.
-- **To get the others' work**, merge `main` into your branch: `git fetch && git merge origin/main`.
+- **The reviewer merges into `A-main`** (the orchestrator role): `git switch A-main && git pull && git merge origin/A-builder && git push`. Never merge into `main`.
+- **To get the others' work**, merge `A-main` into your branch: `git fetch && git merge origin/A-main`.
 - The branches also keep the roles apart: the verifier sees the builders' code only once it has been merged.
 
 ## Timeline (Day 1)
