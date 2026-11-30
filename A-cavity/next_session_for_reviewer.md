@@ -1,33 +1,38 @@
 # Next session: reviewer (A-reviewer)
 
-Written at the end of the builder session (milestone 4, pressure solve and projection), 2026-11-30.
-Start from `prompts/reviewer_pressure.md`.
+Written at the end of the builder session (milestone 3b, momentum wall closures), 2026-11-30.
+Start from `prompts/reviewer_walls.md`.
 
 ## State
-- `fork/A-main` = `fork/A-builder` = `8acb683`, plus the commit that adds this note and the prompt.
-  It contains your review (`57a8013`), the verifier's pressure tests (`5dca96f`) and the builder's
-  milestone 4 (`8acb683`).
-- Tests on `A-main`: **112 passed, 3 failed, 0 skipped**. The 3 are all
-  `test_projection_removes_gradient_fields`, disputed (see the prompt, checklist item 6).
-- `solve()` in `src/cavity/solver.py` is still a stub.
+- `A-builder` = `fork/A-main` (`c8a54e9`, verifier's 3b tests) plus the builder's 3b commit
+  (this note, `prompts/reviewer_walls.md`, `src/cavity/staggered.py`, `src/cavity/operators.py`).
+  Pushed to `A-builder` and `A-main` only if the user agreed at the end of the session; check `git log fork/A-main`.
+- Tests: **149 passed, 0 xfailed, 0 failed** (the 18 former xfails in `tests/test_walls.py` now pass).
+- `solve()` in `src/cavity/solver.py` is still a stub. No test was edited.
 
-## Done since your last review
-- Verifier: `tests/pressure_checks.py`, `tests/test_pressure.py` (33 tests), self-tested on a 2nd-order MAC
-  fixture `tests/mac2.py`.
-- Builder: conservative divergence (flux form), Neumann `pressure_laplacian`, `cavity/pressure.py`
-  (`solve_pressure`, `project`, `pressure_matrix`), `Discretization.operator`. Your findings 1 and 2 are
-  addressed by this; please confirm.
+## Done this session (builder)
+- `advection(g, u, v, *, lid=None)`, `diffusion(g, u, v, *, lid=None)` as in `SPEC.md`.
+- Closure: wall-inclusive one-sided stencils (wall node at h/2 added to the centre points), built
+  with the existing `matrix_1d` / `fd_weights`. No ghost cells. Details and numbers in the prompt.
+- Observed orders: near-wall advection 3.7–3.9, diffusion 2.8–2.9; Dirichlet solve 3.7–4.5
+  (required ≥ 2, ≥ 1, ≥ 2). Diffusion spectrum real and negative, |λ|max ≈ 12/h².
+
+## Deliberately not done
+- Time stepping (milestone 5): no interface in `SPEC.md`, no tests.
+- `Discretization.operator()` does not take `walls` (not needed until implicit time stepping).
+- Nothing at the lid corners (untested; group decision).
 
 ## Open decisions for the group
-1. Divergence near-wall closure: the builder chose the flux form (exact conservation, O(h) locally in the
-   wall cells). Confirm or change.
-2. Disputed test: the cubic phi is exact for 4th-order stencils. The verifier decides; you propose.
-3. Momentum wall closures (no-slip, lid, order next to walls): the likely next milestone.
-4. Grid, operator and pressure interfaces into `SPEC.md`. Harness assumptions in `scripts/harness.py`.
+1. Time-stepping interface for `SPEC.md` (verifier proposal: Williamson 2N low-storage RK3; projection
+   placement; lid in each substage; dt rule; steady-state criterion).
+2. Flux-form divergence closure into `SPEC.md` (reviewer recommended it).
+3. Grid, operator and pressure interfaces into `SPEC.md`.
+4. Pressure operator not symmetric: factorise once (LU), no CG.
+5. Corner treatment of the lid (regularise or not).
 
 ## Read first
-`prompts/reviewer_pressure.md`, `doc/review_operators.md`, `next_session_for_verifier.md`,
-`src/cavity/pressure.py`.
+`prompts/reviewer_walls.md`, `SPEC.md` (*Momentum wall closures*), `tests/wall_checks.py`,
+`src/cavity/staggered.py`, `src/cavity/operators.py`, `doc/review_pressure.md`.
 
 ## Suggested `doc/LOG.md` lines
-| 2026-11-30 | builder | Verifier test used a cubic phi for "gradient field removed at order >= 1.5"; 4th-order stencils reproduce cubics exactly, so the residual is round-off and the test fails | builder prototype before implementing: residual 1e-14 rising with N | reported to verifier; quartic phi gives order ~3.8 |
+None from the builder this session (no errors caught).
