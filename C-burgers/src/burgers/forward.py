@@ -1,4 +1,4 @@
-"""Person 1 (forward model and data). See INTERFACE.md."""
+"""Person 1 (forward model and data). See SPEC.md."""
 
 
 def solve(nu, nx=256, nt=2000, forcing=None):

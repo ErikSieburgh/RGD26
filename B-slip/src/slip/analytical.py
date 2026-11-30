@@ -1,4 +1,4 @@
-"""Person 3 (verifier). See INTERFACE.md."""
+"""Person 3 (verifier). See SPEC.md."""
 
 
 def b_parallel_exact(phi):
