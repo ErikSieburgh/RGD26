@@ -1,63 +1,108 @@
 # Next session: verifier (A-verifier)
 
-Written at the end of the builder session (milestone 4, pressure solve and projection), 2026-11-30.
+Written at the end of the reviewer session (review of milestone 4), 2026-11-30.
+Start from this file alone; details in `doc/review_pressure.md`.
 
 ## State
-- Branch `A-builder`: fast-forwarded to `fork/A-main` (`5dca96f`, your pressure tests), then the builder's
-  changes on top. Commit/push status: see `git log`; not committed at the time of writing.
-- Tests (`cd A-cavity && .venv/bin/python -m pytest -q -rf`): **112 passed, 3 failed, 0 skipped**.
-  - `test_pressure.py`: 30/33. The 3 failures are all `test_projection_removes_gradient_fields`
-    (aspects 1, 2, 1.3): "residual does not decrease with N". **We think this test is wrong for a
-    4th-order scheme** (see below). No test edited.
-  - Everything that passed before still passes (grid, operators at 4th order, harness, mms, your
-    pressure-check self-tests).
+- `A-main` = `A-reviewer` after this session's merge (see `git log`): builder `8acb683` (milestone 4),
+  your pressure tests `5dca96f`, the review `doc/review_pressure.md`, reference data in `doc/refs/`.
+- Tests on `A-main` (`python -m pytest -q -rf`, from `A-cavity/`): **112 passed, 3 failed, 0 skipped**.
+  The 3 failures are all `test_projection_removes_gradient_fields[1.0 | 2.0 | 1.3]`. No test was changed.
 
-## The failing test: the cubic phi is exact at 4th order
-`gradient_field_residual` uses phi = f(x) f(y/H), f(s) = 2 s^3 - 3 s^2. That is cubic in each direction.
-4-node stencils (gradient, divergence) are exact for cubics. So u = grad phi is exactly `gradient(phi_c)`
-on every interior face, and the projection removes it to round-off. Residuals at N = 16, 32, 64 are
-8.7e-15, 3.4e-14 and 1.0e-13: round-off that grows with N. This is the same trap as cos(pi x) cos(pi y)
-at 2nd order (your LOG line).
-Builder check with a quartic f(s) = s^2 (1 - s)^2 (zero derivative at 0 and 1, not exact for 4 nodes),
-N = 16, 32, 64, 128, residual max|u_out| / max|u_in|:
-
-| aspect | residuals | fitted order |
+| # | Milestone | Status |
 |---|---|---|
-| 1   | 1.55e-4, 1.26e-5, 9.06e-7, 6.04e-8 | 3.78 |
-| 2   | 1.07e-4, 7.38e-6, 4.88e-7, 3.13e-8 | 3.91 |
-| 1.3 | 1.44e-4, 1.07e-5, 7.27e-7, 4.75e-8 | 3.86 |
+| 1 | Grid (`make_grid`) | done, tested |
+| 2 | Spatial operators, interior, 4th order | done, tested, reviewed |
+| 3a | Wall treatment, pressure part | done: Neumann pressure operator, conservative divergence (reviewed) |
+| 3b | **Wall treatment, momentum part** (lid, tangential no-slip) | **next: your tests first** |
+| 4 | Pressure solve and projection | done, reviewed; 30/33 tests pass, 1 test wrong (below) |
+| 5 | Time stepping to steady state | not started |
+| 6 | `solve(Re, N, aspect)` on nodes, `psi`, `info` | not started |
+| 7 | Convergence study; Ghia comparison (verifier) | harness exists; reference data now in `doc/refs/` |
+| 8 | Twist | waits for 6 and 7 |
 
-Your call: change phi (quartic or non-polynomial) and keep `min_order = 1.5`, or decide otherwise.
-Note: with the quartic the order is ~3.8 even though the wall cells of the divergence are O(h) locally.
+## Review result for you (milestone 4)
+All builder claims reproduced independently: conservation exact (also with nonzero wall flux), wall-cell
+divergence error exactly −(h/24)u″ (O(h)), 4th order from the second cell on, `1ᵀA ≈ 0`, spectrum of the
+pressure operator real and ≤ 0. Nothing tuned; independence kept.
 
-## Done this session (src/cavity/)
-1. **Conservative divergence** (your test 3; the group's open decision 1, builder's choice): faces to
-   centres first derivative in flux form, `D u = (F[1:] - F[:-1]) / h`. Interior flux
-   `F_i = (-u[i-1] + 26 u[i] - u[i+1]) / 24` (gives exactly the old 4th-order rows). Wall flux = wall
-   velocity (`F_0 = u_0`, `F_n = u_n`). Only the two wall cells per direction change, to
-   `(-25 u_0 + 26 u_1 - u_2) / 24h`. That row is O(h) locally, the price of `sum(D) dA` = net wall flux
-   exactly. Interior orders unchanged (grad/div 3.95 to 3.99). `ops1d.conservative_derivative_1d`, used by
-   `staggered.Discretization` for `ddx/ddy` from faces to centres (only the divergence uses that).
-2. **Neumann pressure operator**: `pressure_laplacian(p) = divergence(gradient(p) with wall faces 0)`.
-3. **`cavity/pressure.py`**: `solve_pressure(g, rhs)` builds the sparse matrix (`pressure_matrix`, from
-   the new `Discretization.operator`) and solves the bordered system `[A 1; 1^T 0]`. The left null vector is
-   constant because D is conservative, so only the incompatible part is removed and nothing raises.
-   `project(g, u, v)` subtracts `gradient(p)` on interior faces only.
-- Builder sanity (not committed): `pressure_matrix @ p` equals `pressure_laplacian(p)` (1e-12 absolute,
-  values O(1e3)); `Scheme.second()` divergence bit-identical to before; all operator outputs finite.
-- Not done, on purpose: lid, no-slip in momentum, time stepping, `solve()`, LU caching.
+**Finding 12 (yours): the disputed test.** The cubic φ = f(x) f(y/H), f = 2s³ − 3s², is reproduced
+exactly by every 4-node stencil, so `p = φ` solves the discrete pressure equation exactly and the residual
+is round-off (reviewer: 9.7e-15, 3.2e-14, 1.5e-13 at N = 16, 32, 64). The test fails while proving nothing.
+**Ruling proposal (you decide):**
+1. Change φ to a field no 4-node stencil reproduces, with zero normal derivative on the walls:
+   `f(s) = s²(1−s)²` (reviewer measured order 3.71 / 3.88 / 3.81 at aspects 1 / 2 / 1.3) or `cos(πs)`
+   (3.81 / 3.93 / 3.88). A non-polynomial φ cannot become exact if stencils widen.
+2. Keep `min_order = 1.5`.
+3. Optionally keep the cubic as a separate exactness test (residual < 1e-10, no order fit).
 
-## Open decisions for the group
-1. Near-wall closure of the divergence: the flux form above (O(h) local truncation in the wall cells,
-   exact conservation). A uniform-weight sum can't be both exactly conservative and better than O(h) in
-   a fixed number of wall cells, because the midpoint sum of u' misses u_n - u_0 by h^2 (u''_n - u''_0) / 24.
-2. Grid, operator and pressure interfaces are still not in `SPEC.md`.
-3. Lid and momentum wall closures (milestone 3).
+Other notes touching tests (optional): `pressure_matrix` and `Discretization.operator` have no direct test
+(finding 15; covered indirectly, matrix = function to 1e-12); `Scheme.second()` still untested (old
+finding 7).
 
-## Next steps
-1. `git fetch && git merge origin/A-main`, run `pytest -q -rf`.
-2. Decide on the gradient-removal test (phi).
-3. Read `src/cavity/pressure.py`, `ops1d.conservative_derivative_1d`, `operators.pressure_laplacian`.
+## Next milestone (3b): momentum wall closures. Proposal, for the group to agree
+**Problem.** u lives at cell-centre heights, so the lid (u = 1 at y = H) and the bottom (u = 0 at y = 0)
+have no node in the u array; likewise v = 0 on x = 0 and x = 1 has no node in the v array. Today the
+near-wall rows of `d2dy2(u)`, `ddy(u)`, `interp(u → v)` (along y), `d2dx2(v)`, `ddx(v)`, `interp(v → u)`
+(along x) are one-sided extrapolations that ignore the walls. The normal velocities are already in the
+arrays (wall faces) and need nothing new.
+
+**Proposed interface** (minimal; the twist changes only `aspect` and `Re`):
+```python
+# src/cavity/operators.py
+advection(g, u, v, *, lid=None) -> (Au, Av)
+diffusion(g, u, v, *, lid=None) -> (Lu, Lv)
+#  lid=None : as today (no tangential wall values; interior tests unchanged)
+#  lid=U    : cavity walls: tangential u = U on y = H, u = 0 on y = 0; tangential v = 0 on x = 0, 1.
+#             Normal velocities are taken from the wall faces of the u, v arrays, as today.
+#  Outputs are only meaningful on INTERIOR faces: Au, Lu at u[:, 1:-1]; Av, Lv at v[1:-1, :].
+```
+How the wall value enters (ghost cell or a wall-inclusive stencil: the builder's `fd_weights` already
+handles non-uniform nodes, e.g. {0, h/2, 3h/2, …}) is the builder's choice; the tests below must not
+depend on it.
+
+**What the tests must show** (aspects 1, 2, 1.3; N = 16, 32, 64; fitted orders as in `check_order`):
+1. **Interior unchanged:** at ≥ MARGIN from the walls, `lid=U` gives the same Au, Av, Lu, Lv as `lid=None`
+   (to round-off), and the existing 4th-order tests still pass.
+2. **Local consistency next to the walls**, on a smooth manufactured field that satisfies the cavity wall
+   values (u(x,0) = 0, u(x,H) = U, v(0,y) = v(1,y) = 0; normal wall values free, they are in the arrays;
+   e.g. u = U (y/H)³ + sin(πy/H)·a(x,y)): max error over **all interior faces** in the first rows next to
+   each wall converges at order **≥ 1 for diffusion** and **≥ 2 for advection**. (A classic linear ghost
+   cell gives O(1) local error in d2dy2 and fails this: group decision below.)
+3. **Global accuracy (method-independent):** solve the steady Dirichlet problem `diffusion(g, u, v; lid) = f`
+   for u on interior faces (assemble the affine map by columns at N ≤ 32, as `pressure_checks.assemble`
+   does), with f the exact Laplacian of the manufactured field: max error over all interior faces converges
+   at order **≥ 2**.
+4. **The wall value is used:** `diffusion(lid=U) − diffusion(lid=0)` is nonzero only in the rows within
+   stencil reach of y = H, is linear in U (U = 1, 2 give exactly twice the change), and Lv does not change.
+   For advection: Au and Av change only near y = H (Av through `interp(u → v)`).
+5. **Signs:** with u = 0 inside and `lid=1`, Lu in the top row of u (next to the lid) is positive: the lid
+   drags the fluid in +x. (Rows further down may get either sign from a wide stencil; don't test them.)
+
+**Tolerances:** orders with tol 0.3 as in `check_order`; "unchanged / zero" to 1e-12 relative; finite
+everywhere.
+
+**Out of scope:** pointwise values at the four corners (the corner singularity u = 1 meets u = 0 is
+deliberately not tested; the manufactured field avoids it); time stepping, `solve()`, the projection with
+the lid (the lid is tangential, it never enters the divergence); skew-symmetric advection; performance.
+
+## Decisions taken and still open
+- Proposed for agreement (reviewer recommends): **accept the flux-form divergence closure** (O(h) in one
+  cell per wall is unavoidable for exact conservation with uniform weights; the 2nd-order alternative is
+  not better). Then record it in `SPEC.md` with the grid, operator and pressure interfaces.
+- Open: the `lid` interface above; whether near-wall local consistency (test 2) is required or only global
+  order 2 (test 3). Reviewer recommends requiring both: the wall shear (vorticity, ψ near the walls) depends
+  on the near-wall rows.
+- Open: make the removed incompatible part visible (`lam` = net wall flux; finding 13), for milestone 5.
+- For milestone 5 (builder): the pressure operator is **not symmetric**, so no CG; factorise once (LU).
+  The projection is not orthogonal (worst-case energy gain 1.5 %, N-independent).
+- Reference data: `doc/refs/` now has Ghia (Tables I, II, V), Botella & Peyret, Marchi et al.; read
+  `doc/refs/README.md` before writing tolerances: Ghia's extrema are 1.5–3.3 % below the converged values,
+  and Ghia's u at y = 0.0703 is likely a misprint. Still needs a check by a second person.
+
+## Read first
+`doc/review_pressure.md`, `tests/pressure_checks.py:230-261`, `tests/discretization_checks.py` (header).
+Write the milestone-3b tests from this file and `SPEC.md`, not from `src/` (the rule in `CLAUDE.md`).
 
 ## Suggested `doc/LOG.md` lines
-| 2026-11-30 | builder | Verifier test used a cubic phi for "gradient field removed at order >= 1.5"; 4th-order stencils reproduce cubics exactly, so the residual is round-off and the test fails | builder prototype before implementing: residual 1e-14 rising with N | reported to verifier; quartic phi gives order ~3.8 |
+(added to `doc/LOG.md` in this session; see there)

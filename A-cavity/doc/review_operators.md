@@ -55,3 +55,6 @@ In the interior the operators are right and verified to 4th order, independently
 refactor changed no output. They are **not yet usable as a pressure equation** (findings 1, 2): the
 wall treatment must be decided first. The next milestone's tests (projection leaves zero divergence
 in every cell, null space = constants only) would catch both.
+
+## Status update (milestone 4 review, 2026-11-30)
+Findings 1, 2, 3 resolved; 4 and 8 open; 5, 6, 7 open notes. Details: `doc/review_pressure.md`.
