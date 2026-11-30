@@ -1,0 +1,8 @@
+x,y,psi_min,omega_vc
+0.6172,0.7344,-0.103423,3.16646
+# Ghia, Ghia & Shin (1982), J. Comput. Phys. 48, 387-411, TABLE V (pp. 408-409):
+# "Properties of Primary and Secondary Vortices", column Re = 100, row "Primary".
+# 129 x 129 grid (mesh points 129). The vortex centre is reported at a grid point, so its
+# position is only resolved to the grid spacing h = 1/128 = 0.0078.
+# Sign convention in the paper: psi_min < 0 for the primary (clockwise) vortex.
+# Transcribed from the PDF page image by Claude, 2026-11-30, cross-checked against the PDF text layer.

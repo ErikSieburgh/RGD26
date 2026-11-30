@@ -1,0 +1,38 @@
+y,u,Uc
+0.0546875,-3.7219940439e-2,1.2e-11
+0.0625,-4.1974999599e-2,1.3e-11
+0.0703125,-4.6627217247e-2,1.5e-11
+0.1015625,-6.4410655876e-2,1.4e-11
+0.125,-7.7125413623e-2,1.2e-11
+0.171875,-1.017290247186e-1,2.2e-12
+0.1875,-1.098162326574e-1,9.3e-12
+0.25,-1.41930083805e-1,4.7e-11
+0.28125,-1.57648617151e-1,6.8e-11
+0.3125,-1.72712410360e-1,8.9e-11
+0.375,-1.9847087425e-1,1.2e-10
+0.4375,-2.1296239959e-1,1.1e-10
+0.453125,-2.13977999359e-1,9.8e-11
+0.5,-2.09149139883e-1,4.4e-11
+0.5625,-1.82080583499e-1,6.9e-11
+0.6171875,-1.3880945236e-1,1.8e-10
+0.625,-1.3125628280e-1,1.9e-10
+0.6875,-6.024557326e-2,3.0e-10
+0.734375,4.14999313e-3,2.5e-10
+0.75,2.787446774e-2,2.3e-10
+0.8125,1.40425341250e-1,5.9e-11
+0.8515625,2.36444517847e-1,9.5e-11
+0.875,3.1055710375e-1,1.8e-10
+0.9375,5.9746670009e-1,2.3e-10
+0.953125,6.9118284193e-1,1.8e-10
+0.9609375,7.4071019760e-1,1.5e-10
+0.96875,7.9160884743e-1,1.1e-10
+0.9765625,8.43481654719e-1,7.0e-11
+# Marchi, C. H., Santiago, C. D. & de Carvalho Jr., C. A. R. (2021). Lid-driven square cavity flow: a benchmark
+# solution with an 8192 x 8192 grid. J. Verif. Valid. Uncert. Quant. 6(4), 041004. doi:10.1115/1.4052149
+# 2nd-order finite volume on grids 2^2 ... 8192^2; value = convergent solution Tc (Richardson extrapolation
+# from the 2048/4096/8192 grids); Uc = its estimated discretization error (paper eqs. 7-10). Same orientation as
+# ours (lid u = +1 at y = 1; psi_min < 0).
+# Extracted by script from the PDF text layer, Claude, 2026-11-30; first/last rows and row counts checked against
+# the page images; values agree with Botella & Peyret (1998) to the 7 digits Botella gives.
+# TABLE 12 (pp. 041004-7/8) "Profile of u at x = 1/2, Re = 100, and 8192 x 8192 grid", column Tc(Uc), 28 points.
+# The y values are multiples of 1/128, i.e. Ghia's grid points (Ghia prints them rounded to 4 digits).

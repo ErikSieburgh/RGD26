@@ -1,0 +1,17 @@
+quantity,value,x,y
+u_min_on_x0.5,-0.2140424,0.5,0.4581
+v_max_on_y0.5,0.1795728,0.2370,0.5
+v_min_on_y0.5,-0.2538030,0.8104,0.5
+omega_z_at_centre,-1.174412,0.5,0.5
+# Botella & Peyret (1998), Computers & Fluids 27(4), 421-433. Re = 100, Chebyshev spectral, N = 96
+# (converged to 7 digits from N = 48 on).
+#   rows 1-3: TABLE 2 (p. 424) "Extrema of the velocity through the centerlines of the cavity, at Re = 100"
+#   row 4:    TABLE 3 (p. 424) "Comparison of the vorticity at the center of the cavity, at Re = 100"
+# CONVERTED TO OUR CONVENTION. Botella & Peyret drive the lid with u = -1 at y = 1 (p. 422), the mirror
+# image of ours (u = +1). Mapping used: x -> 1 - x, u -> -u, v -> v, omega -> -omega. As printed in the paper:
+#   u_max = 0.2140424 at y_max = 0.4581; v_max = 0.1795728 at x_max = 0.7630; v_min = -0.2538030 at x_min = 0.1896
+#   omega(0.5, 0.5) = 1.174412 with omega = dv/dx - du/dy.
+# Here omega_z = dv/dx - du/dy for OUR lid direction (negative in the clockwise primary vortex).
+# Ghia et al. report the vortex-centre vorticity with the opposite sign (+3.16646 at Re = 100).
+# Extrema located on an equispaced grid of spacing 1e-4 (p. 423): x and y are good to about 1e-4.
+# Transcribed from the PDF page image by Claude, 2026-11-30, cross-checked against the PDF text layer.

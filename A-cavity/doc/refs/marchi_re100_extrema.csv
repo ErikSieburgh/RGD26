@@ -1,0 +1,19 @@
+quantity,value,Uc
+u_min,-2.14042378471e-1,9.3e-11
+y_at_u_min,4.5808752216e-1,1.7e-10
+v_min,-2.5380300509e-1,4.8e-10
+x_at_v_min,8.1042952821e-1,2.6e-10
+v_max,1.79572835865e-1,3.6e-11
+x_at_v_max,2.3698085154e-1,4.2e-10
+psi_min,-1.03520954815e-1,7.0e-11
+x_at_psi_min,6.1574777876e-1,6.2e-10
+y_at_psi_min,7.3730769417e-1,1.0e-10
+# Marchi, C. H., Santiago, C. D. & de Carvalho Jr., C. A. R. (2021). Lid-driven square cavity flow: a benchmark
+# solution with an 8192 x 8192 grid. J. Verif. Valid. Uncert. Quant. 6(4), 041004. doi:10.1115/1.4052149
+# 2nd-order finite volume on grids 2^2 ... 8192^2; value = convergent solution Tc (Richardson extrapolation
+# from the 2048/4096/8192 grids); Uc = its estimated discretization error (paper eqs. 7-10). Same orientation as
+# ours (lid u = +1 at y = 1; psi_min < 0).
+# Extracted by script from the PDF text layer, Claude, 2026-11-30; first/last rows and row counts checked against
+# the page images; values agree with Botella & Peyret (1998) to the 7 digits Botella gives.
+# TABLE 11 (p. 041004-7) "Results of the variables with extremes, Re = 100, 8192 x 8192 grid", column Tc(Uc).
+# u_min on x = 1/2, v_min / v_max on y = 1/2 and their positions; psi_min (primary vortex) and its position.
