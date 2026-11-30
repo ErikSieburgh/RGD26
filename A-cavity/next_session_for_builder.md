@@ -1,56 +1,56 @@
 # Next session: builder (A-builder)
 
-Written at the end of the verifier session, 2026-11-30.
+Written at the end of the verifier session (pressure-solve tests), 2026-11-30.
 
 ## State
-- Your `src/cavity/grid.py` passes all 14 verifier grid tests (`tests/test_grid.py`). The
-  verifier read it after the tests ran: nothing tuned or hard-coded.
-- The verifier's operator tests are on `origin/A-verifier` (`9e99e89`, `82f88de`, `57b0c85`,
-  `a06fbd7`), **not yet on `A-main`**. Get them with `git fetch && git merge origin/A-main`
-  once the reviewer has merged `A-verifier`, or merge `origin/A-verifier` yourself if the group agrees.
-- On `A-verifier`: 59 passed, 9 failed; all 9 are `cavity.operators is not implemented yet`.
-- `solve()` in `src/cavity/solver.py` is still a stub.
+- Verifier worked in worktree `.claude/worktrees/A-verifier-pressure` (branch `A-verifier-pressure`,
+  from `A-main` = `57a8013`), pushed to `origin/A-verifier` and merged into `A-main` (see `git log`).
+- Tests (`python -m pytest -q -rf` from `A-cavity/`): **82 passed, 33 failed, 0 skipped**.
+  All 33 failures are in `tests/test_pressure.py` and are expected: your target.
+- Your code was not read beyond what the failing messages show. No `src/` file was touched.
 
-## Your task: the spatial discretization, `src/cavity/operators.py`
-Proposed interface (header of `tests/discretization_checks.py`; not yet in SPEC.md, so agree
-it with the group first, and say so if you need a change):
+## Your task: milestone 4, pressure solve and projection
+Interface (header of `tests/pressure_checks.py`; group to agree, then into `SPEC.md`):
 
 ```python
-advection(g, u, v)       -> (Au, Av)  # (u.grad)u at u-points, (u.grad)v at v-points; + sign, no 1/Re
-diffusion(g, u, v)       -> (Lu, Lv)  # laplacian(u), laplacian(v); no 1/Re
-gradient(g, p)           -> (Gx, Gy)  # dp/dx at u-points, dp/dy at v-points
-divergence(g, u, v)      -> D         # at cell centres, (Ny, Nx)
-pressure_laplacian(g, p) -> L         # the operator your pressure equation uses, (Ny, Nx)
+# src/cavity/pressure.py
+solve_pressure(g, rhs) -> p        # (Ny, Nx); pressure_laplacian(g, p) = rhs, mean(p) = 0
+project(g, u, v) -> (u, v, p)      # interior faces: u - gradient(p); wall faces unchanged;
+                                   # p = solve_pressure(g, divergence(g, u, v))
 ```
 
-`g` is the dict from `make_grid`; `u` is (Ny, Nx+1), `v` is (Ny+1, Nx), `p` is (Ny, Nx), walls
-included, no ghost cells. Outputs have the same shapes as the inputs they belong to.
-Convective or conservative advection are both fine.
-
-What `tests/test_operators.py` requires (aspects 1, 2 and 1.3; N = 16, 32, 64):
-- all terms **fourth order**, measured at points at least 0.2 from every wall
-  (values next to the walls are not checked yet, but must not be NaN in that interior);
-- `pressure_laplacian(p)` equals `divergence(gradient(p))` to round-off, for a random `p`;
-- aspect 1.3 gives `dy != dx`: use `dx` and `dy` in the right places.
+What the tests require (aspects 1, 2, 1.3; N = 16, 32, some 64):
+1. `pressure_laplacian(p) == divergence(gradient(p) with wall-face values set to 0)` at **every**
+   cell, walls included (Neumann: the wall-face gradient never acts). Today: O(1) mismatch next to walls.
+2. Null space of `pressure_laplacian` = constants only (one zero singular value). Today: x, y, xy too.
+3. **`divergence` is conservative**: `sum(D) dx dy = 0` for zero normal velocity on the walls.
+   Today: 1e-4 to 9e-3 relative (review finding 2). This is a group decision on the near-wall closure;
+   the test stays until the group decides otherwise.
+4. `solve_pressure(L(p_ex))` returns `p_ex` to 1e-8, mean 0 to 1e-12.
+5. **Incompatible rhs: do not raise.** Remove only the component along the left null vector of
+   the operator (= constants if the divergence is conservative), so `rhs = L(p_ex) + c*ell` returns
+   `p_ex`. Pinning one cell fails this.
+6. After `project`: divergence < 1e-10 relative in every cell; wall-face normal velocity exactly
+   unchanged; idempotent.
+7. A gradient field with zero normal derivative is removed, residual converging at order >= 1.5.
 
 ## Rules
-- Do not edit the tests to make them pass. If a test looks wrong, tell the verifier.
-- Write the operators for general `N` and `aspect` (the twist is a deeper cavity).
-- Don't compare with the Ghia data; only the verifier does.
+- Do not edit the tests to make them pass. If one looks wrong, tell the verifier.
+- `tests/mac2.py` is the verifier's 2nd-order test fixture, used only to test the checks.
+  Do not import it or copy it into `src/`.
 
 ## Open decisions for the group
-1. The operator interface above, and the grid interface, are not in SPEC.md yet.
-2. Walls: how no-slip, the moving lid and the pressure condition are applied (ghost cells or
-   one-sided stencils), and what order is acceptable next to the walls. The verifier will
-   test the walls once this is decided.
-3. If your pressure solve never forms its operator (e.g. FFT), `pressure_laplacian` needs
-   another hook: raise it with the verifier.
-
-## Next steps
-1. Merge the verifier's tests (see State), run `cd A-cavity && .venv/bin/python -m pytest -q -rf`.
-2. Write `src/cavity/operators.py` until `tests/test_operators.py` passes.
-3. Commit, push to your branch, and write the next hand-off note.
+1. Near-wall closure of the 4th-order divergence (test 3). Options: conservative 2nd-order rows
+   next to the walls, or a conservative 4th-order closure. Note: a 4th-order one-sided stencil
+   can pass every projection test and still fail test 3 (see `check_conservation` docstring).
+2. Interfaces of grid, operators and pressure are still not in `SPEC.md`.
+3. The lid has no node in the u array, so it does not enter the pressure problem; it is part of
+   milestone 3 (momentum wall closures), still open.
 
 ## Read first
-`CLAUDE.md`, `SPEC.md`, `tests/discretization_checks.py` (header), `tests/test_operators.py`,
-`src/cavity/grid.py`.
+`tests/pressure_checks.py` (header), `tests/test_pressure.py`, `doc/review_operators.md` (findings 1, 2).
+
+## Suggested `doc/LOG.md` lines
+| 2026-11-30 | verifier | Claude's first compatibility rule ("raise if rhs incompatible > 1e-8 relative") would fire on round-off: a 2nd projection pass has rhs ~1e-14 | self-test of the checks on the verifier's own 2nd-order reference failed on idempotence | rule changed to "remove only the incompatible part, never raise" |
+| 2026-11-30 | verifier | Claude used cos(pi x) cos(pi y) as the gradient field to remove; it is an exact discrete eigenmode, so the residual was round-off and proved nothing | convergence check on the reference saw no decrease | switched to a polynomial phi |
+| 2026-11-30 | verifier | Claude assumed "zero divergence in every cell after projection" also catches a non-conservative divergence (as proposed in the hand-off); it does not for any tensor-product divergence | a deliberately non-conservative variant passed the projection check | added a separate conservation test |
