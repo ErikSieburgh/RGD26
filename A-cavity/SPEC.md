@@ -73,9 +73,9 @@ git worktree add ../RGD26-A-verifier A-verifier
 ```
 
 - **Commit and push to your own branch** (`git push`). Nobody else writes to it, so there are no conflicts.
-- **The reviewer merges into `A-main`** (the orchestrator role): `git switch A-main && git pull && git merge origin/A-builder && git push`. Never merge into `main`.
+- **Every push also goes to `A-main`.** Whoever pushes their role's branch merges it into `A-main` and pushes that too: `git switch A-main && git pull && git merge A-<role> && git push && git switch A-<role>`. On a merge conflict or a newly failing test, stop and sort it out with the group first. Never merge into `main`.
 - **To get the others' work**, merge `A-main` into your branch: `git fetch && git merge origin/A-main`.
-- The branches also keep the roles apart: the verifier sees the builders' code only once it has been merged.
+- The branches also keep the roles apart: the verifier sees the builders' code only after merging `A-main` into `A-verifier`, so the verifier does that only once the tests exist.
 
 ## Timeline (Day 1)
 

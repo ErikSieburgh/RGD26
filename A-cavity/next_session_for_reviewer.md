@@ -3,19 +3,20 @@
 Written at the end of the builder session, 2026-11-30.
 
 ## State
-- Branch `A-builder` (local), 5 commits ahead of `fork/A-builder`, **not pushed yet** (`65a8d72`, SPEC: integrate on `A-main`, is already on the fork):
+- `A-builder` pushed to `fork`, and merged into `A-main` (fast-forward), also pushed: `fork/A-main` = `552dcc3`. It contains:
   - `1d1bf45`, `86d388d` verifier: harness on analytical fields, grid tests (merged from `fork/A-verifier`)
   - `1f5850c` merge of `fork/A-verifier` into `A-builder`
   - `3e33a78` builder: `src/cavity/grid.py`, `make_grid(N, aspect)`
   - the commit that adds this file and the hand-off rule in `CLAUDE.md`
 - Tests on `A-builder`: 65 passed, 0 skipped (`cd A-cavity && .venv/bin/python -m pytest -q`).
 - `solve()` in `src/cavity/solver.py` is still a stub (`NotImplementedError`).
-- `A-main` has nothing of group A's work yet.
+- To get it: `git fetch fork && git switch A-reviewer && git merge fork/A-main`.
 
 ## Done in the builder session
 - Python 3.11 venv in `A-cavity/.venv` from `requirements.txt` (not committed; each laptop makes its own).
 - Merged the verifier's harness and grid tests; wrote `grid.py` to the verifier's proposed interface without reading `tests/ref_grid.py`. No test was changed.
-- Not done: no solver, no push, no merge into `A-main`.
+- Pushed `A-builder` and merged it into `A-main` on the fork.
+- Not done: no solver.
 
 ## Open decisions for the group
 1. **Grid interface** (`make_grid`, proposed in `tests/grid_checks.py`) is not in `SPEC.md`. Agree and add it.
@@ -26,7 +27,7 @@ Written at the end of the builder session, 2026-11-30.
    - `info` keys: `iterations`, `residual`, `runtime`.
 
 ## Next steps (reviewer)
-1. Ask the builder to push `A-builder` to `fork`, then merge it into `A-main` (`git fetch fork && git switch A-main && git merge fork/A-builder && git push fork A-main`). Push to `fork`, never `origin`.
+1. Merge `fork/A-main` into `A-reviewer` (see State). Push to `fork`, never `origin`. From now on, every role merges its own branch into `A-main` when it pushes (rule in `CLAUDE.md`).
 2. Get the group to agree on the open decisions above; record them in `SPEC.md`.
 3. Review `src/cavity/grid.py` against `tests/grid_checks.py` and the physics (staggered MAC layout, walls on faces).
 4. Transcribe Ghia, Ghia & Shin (1982), Re = 100, from the paper (not from memory) into `doc/refs/` in the SPEC format; note the table numbers.
@@ -35,5 +36,6 @@ Written at the end of the builder session, 2026-11-30.
 ## Read first
 `SPEC.md`, `CLAUDE.md`, `tests/grid_checks.py`, `scripts/harness.py` (header), `src/cavity/grid.py`.
 
-## Suggested `doc/LOG.md` line
+## Suggested `doc/LOG.md` lines
 | 2026-11-30 | builder | Claude gave `.venv/bin/python -m pytest -q` without saying it must run from `A-cavity/` | command failed from repo root: "No such file or directory" | ran it from `A-cavity/`; SPEC already says to run everything from there |
+| 2026-11-30 | builder | Claude listed `65a8d72` as unpushed in this hand-off, though it was already on the fork | `git status` said "ahead 5" where Claude expected 6 | fixed the list before pushing |

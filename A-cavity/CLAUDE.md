@@ -22,6 +22,22 @@ At the start of a session, if you don't know, ask which role the user has:
 - **Log your mistakes.** When the user catches an error of yours, or you notice one, suggest a line for `doc/LOG.md`.
 - **Work on your role's branch** (`A-builder`, `A-verifier`, `A-reviewer`), never directly on `main`; see `SPEC.md`. Commit small and often. Don't commit large output files.
 
+## Every push also goes to `A-main` (always)
+Group A's `main` is **`A-main`**, not the shared `main` (groups B and C use that). Push only to the fork `ErikSieburgh/RGD26` (remote `origin` in most clones, `fork` in some; check with `git remote -v`), never to `Fluids-Surfaces-Group/RGD26`.
+
+Whenever you push your role's branch, also merge it into `A-main` and push that, in the same step:
+
+```bash
+git push <fork> A-<role>
+git fetch <fork> && git switch A-main && git merge --ff-only <fork>/A-main
+git merge A-<role>
+cd A-cavity && .venv/bin/python -m pytest -q && cd ..   # or your own Python
+git push <fork> A-main && git switch A-<role>
+```
+
+- **Merge conflict, or a test that passed before now fails:** stop, don't push `A-main`, tell the user.
+- Never push to `main`, never force-push.
+
 ## Hand-off between sessions (always)
 - **At the start of a session**, read `next_session_for_<your role>.md` in this folder if it exists (`verifier`, `builder` or `reviewer`).
 - **At the end of every session**, write `next_session_for_<role>.md` for the role that works next, without being asked. If unsure which role is next, ask the user. Overwrite the old file; keep it short. It is a prompt the next session can start from:
