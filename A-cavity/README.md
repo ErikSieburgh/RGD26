@@ -5,6 +5,8 @@ FSG Research Group Day 2026, Falun. Hands-on challenges led by Marco Laudato.
 **Problem.** 2D incompressible flow in a cavity with a moving lid, solving the
 Navier–Stokes equations with a method of your choice.
 
+**Definitions.** Re = *U W* / ν, based on the lid speed *U* and the cavity **width** *W* (also for the deeper cavity in the twist). Scale lengths with *W* and velocities with *U*, so the cavity is 1 wide, `aspect` deep, and the lid moves with *u* = 1. The vertical centreline is *x* = 0.5; the horizontal centreline is at mid-depth, *y* = aspect/2.
+
 **Base case.** Square cavity, Re = 100. Compare *u* along the vertical centreline,
 *v* along the horizontal centreline, and the position of the primary vortex centre
 with **Ghia, Ghia & Shin (1982)**, *J. Comput. Phys.* 48, 387–411.

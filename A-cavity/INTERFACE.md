@@ -5,6 +5,7 @@
 def solve(Re: float, N: int, aspect: float = 1.0) -> dict:
     """Steady lid-driven cavity. Width 1, depth `aspect`, lid at the top (y = aspect)
     moving with u = 1. N = number of grid intervals across the width.
+    Re = U W / nu, based on the lid speed and the cavity WIDTH (= 1), for any aspect.
 
     Returns a dict with
       x   : (Nx,) grid coordinates, including the walls
