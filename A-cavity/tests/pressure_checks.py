@@ -228,13 +228,17 @@ def check_projection(divergence, gradient, project, g, seed=SEED) -> list[str]:
 
 
 def gradient_field_residual(project, g) -> float:
-    """u, v = exact gradient of phi = f(x) f(y / H), f(s) = 2 s^3 - 3 s^2, which has
+    """u, v = exact gradient of phi = f(x) f(y / H), f(s) = s^2 (1 - s)^2, which has
     zero normal derivative on the walls. Returns max |projected| / max |input|.
     (Not cos(pi x) cos(pi y / H): that is an exact discrete eigenmode of the
-    2nd-order MAC operator and is removed to round-off, which tells nothing.)"""
+    2nd-order MAC operator and is removed to round-off, which tells nothing.
+    Not the cubic 2 s^3 - 3 s^2 used before: every 4-node stencil reproduces a
+    cubic exactly, so the residual was round-off and the order fit failed
+    (review Finding 12; verifier's ruling 2026-11-30). Caveat: a degree-4
+    polynomial would again be exact for stencils of 5 or more nodes.)"""
     H = g["yf"][-1]
-    f = lambda s: 2 * s**3 - 3 * s**2                  # noqa: E731
-    fp = lambda s: 6 * s**2 - 6 * s                    # noqa: E731
+    f = lambda s: s**2 * (1 - s)**2                    # noqa: E731
+    fp = lambda s: 2 * s * (1 - s) * (1 - 2 * s)       # noqa: E731
     Xu, Yu = np.meshgrid(*g["u_at"])
     Xv, Yv = np.meshgrid(*g["v_at"])
     u = fp(Xu) * f(Yu / H)
