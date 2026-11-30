@@ -131,3 +131,20 @@ doc/refs/ghia_re100_vortex.txt    primary vortex centre (x, y) and psi_min
 
 `scripts/compare_ghia.py` reads the solver output and the files in `doc/refs/`, and
 writes a plot and an error table to `results/`.
+
+### Momentum wall closures (milestone 3b; added by the verifier on 2026-11-30, with the user's approval)
+
+```python
+# src/cavity/operators.py
+advection(g, u, v, *, lid=None) -> (Au, Av)
+diffusion(g, u, v, *, lid=None) -> (Lu, Lv)
+#  g    : grid dict from cavity.grid.make_grid; u (Ny, Nx+1) at g["u_at"], v (Ny+1, Nx) at g["v_at"]
+#  lid=None : no tangential wall values (interior operators only)
+#  lid=U    : cavity walls: tangential u = U on y = H, u = 0 on y = 0;
+#             tangential v = 0 on x = 0 and x = 1.
+#             Normal velocities are the wall faces of the u, v arrays.
+#  Only INTERIOR faces are meaningful: Au, Lu at u[:, 1:-1]; Av, Lv at v[1:-1, :].
+```
+
+How the wall value enters (ghost cell or wall-inclusive stencil) is the builder's choice.
+Tests: `tests/test_walls.py` (checks in `tests/wall_checks.py`).
