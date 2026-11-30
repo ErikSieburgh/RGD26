@@ -24,7 +24,7 @@ Written at the end of the verifier session (Finding 12 ruling, milestone 3b test
   pressure finished) is not met until 3b is done, and `SPEC.md` has no time-stepping interface yet.
 
 ## Your task: milestone 3b, momentum wall closures
-Interface (proposed; the group must agree before it goes into `SPEC.md`):
+Interface (now in `SPEC.md`, section *Momentum wall closures*):
 
 ```python
 # src/cavity/operators.py
@@ -48,7 +48,7 @@ What the tests require (aspects 1, 2, 1.3):
 How the wall value enters (ghost cell or wall-inclusive stencil via `fd_weights`) is your choice.
 
 ## Open decisions for the group
-- Put the `lid=` interface above, plus the grid, operator and pressure interfaces, into `SPEC.md`.
+- `lid=` is in `SPEC.md` (verifier, with the user's approval). Still to add: the grid, operator and pressure interfaces.
 - Accept the flux-form divergence closure (the reviewer recommends it) and record it in `SPEC.md`.
 - Before RK3 tests can be written, `SPEC.md` needs a time-stepping interface. The verifier's
   proposal is still to be agreed: a function name and signature; which low-storage RK3 (for

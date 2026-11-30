@@ -5,7 +5,7 @@ wall_checks.py, before reading src/cavity/. The checks themselves are tested in
 test_wall_checks.py on the verifier's own reference.
 
 XFAIL until the builder adds the keyword lid= (milestone 3b not implemented):
-the interface is still a proposal for the group to agree on.
+the interface is in SPEC.md (Momentum wall closures).
 """
 import pytest
 
@@ -18,7 +18,7 @@ def ops():
     advection, diffusion = load("cavity.operators", "advection", "diffusion")
     if not (wc.has_lid(advection) and wc.has_lid(diffusion)):
         pytest.xfail("milestone 3b: cavity.operators.advection/diffusion have no lid= "
-                     "keyword yet (builder; interface proposed, not yet in SPEC.md)")
+                     "keyword yet (builder; interface in SPEC.md, milestone 3b)")
     return make_grid, advection, diffusion
 
 
