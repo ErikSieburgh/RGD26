@@ -14,17 +14,23 @@ interp(v, "v", "u") gives v at the u-points, ddx(p, "p", "u") gives dp/dx there.
 Arrays are indexed [j, i], walls included, no ghost cells.
 
 Walls: no boundary condition is applied here. Rows next to a wall use one-sided
-stencils (chosen in stencils.stencil_window) only so that every output is finite;
-they use no wall values. How no-slip, the lid and the pressure condition enter is
-NOT decided yet (open group decision).
+stencils (chosen in stencils.stencil_window) only so that every output is finite.
+Exception: the first derivative from faces to centres (used by the divergence) is
+in flux form (ops1d.conservative_derivative_1d), so that its sum over the cells is
+exactly the net wall flux (discrete mass conservation). How no-slip and the lid
+enter is NOT decided yet (open group decision).
+
+`operator(src, dst, mx, my)` gives the same operation as a sparse matrix acting
+on the raveled field (row-major, [j, i]), for assembling linear systems.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
+import scipy.sparse as sp
 
-from .ops1d import along_x, along_y, matrix_1d
+from .ops1d import along_x, along_y, conservative_derivative_1d, matrix_1d
 
 # For each location: which 1D point set ("c" centres, "f" faces) along x and along y.
 POINTS = {"p": ("c", "c"), "u": ("f", "c"), "v": ("c", "f")}
@@ -102,6 +108,21 @@ class Discretization:
             f = along_y(self._matrix("y", sy, ty, my), f)
         return f
 
+    def operator(self, src: str, dst: str, mx: int = 0, my: int = 0) -> sp.csr_matrix:
+        """apply(., src, dst, mx, my) as a sparse matrix (size of dst, size of src)
+        acting on fields raveled row-major ([j, i], i fastest)."""
+        (sx, sy), (tx, ty) = POINTS[src], POINTS[dst]
+        Ny, Nx = self.shape[src]
+        M = sp.identity(Nx * Ny, format="csr")
+        if mx or sx != tx:
+            Mx = self._matrix("x", sx, tx, mx)
+            M = sp.kron(sp.identity(Ny), Mx, format="csr") @ M
+            Nx = Mx.shape[0]
+        if my or sy != ty:
+            My = self._matrix("y", sy, ty, my)
+            M = sp.kron(My, sp.identity(Nx), format="csr") @ M
+        return M.tocsr()
+
     def field(self, f, loc: str) -> np.ndarray:
         """f as a float array, checked to have the shape of location loc."""
         f = np.asarray(f, dtype=float)
@@ -116,5 +137,8 @@ class Discretization:
         if key not in self._matrices:
             pts = self._points[axis]
             width = self.scheme.width(m, same_points=src == dst)
-            self._matrices[key] = matrix_1d(pts[src], pts[dst], m, width)
+            if m == 1 and (src, dst) == ("f", "c"):
+                self._matrices[key] = conservative_derivative_1d(pts["f"], width)
+            else:
+                self._matrices[key] = matrix_1d(pts[src], pts[dst], m, width)
         return self._matrices[key]

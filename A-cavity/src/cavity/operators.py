@@ -9,8 +9,9 @@ staggered grid, in the interface proposed by the verifier
     pressure_laplacian(g, p) -> L          the pressure-equation operator, (Ny, Nx)
 
 g is the dict from cavity.grid.make_grid; u (Ny, Nx+1), v (Ny+1, Nx), p (Ny, Nx).
-Fourth order away from the walls; no boundary conditions are applied (see
-staggered.py). The optional keyword `scheme` (staggered.Scheme) changes the order,
+Fourth order away from the walls. The divergence is conservative; the pressure
+operator has the Neumann wall condition; no other boundary conditions are applied
+(see staggered.py). The optional keyword `scheme` (staggered.Scheme) changes the order,
 for cross-checks only.
 
 The terms are written with the discrete calculus of staggered.Discretization:
@@ -68,7 +69,12 @@ def divergence(g, u, v, *, scheme=None):
 
 
 def pressure_laplacian(g, p, *, scheme=None):
-    """The operator of the pressure equation: divergence(gradient(p)), exactly,
-    so that a projection leaves no discrete divergence. No pressure boundary
-    condition is applied (open group decision)."""
-    return divergence(g, *gradient(g, p, scheme=scheme), scheme=scheme)
+    """The operator of the pressure equation: divergence(G0 p), where G0 p is
+    gradient(p) with the wall-face values set to 0. The normal velocity on the
+    walls is prescribed, so a projection never changes it: the wall-face
+    gradient does not act (homogeneous Neumann). Then a projection with this
+    operator leaves no discrete divergence, and its null space is the constants."""
+    Gx, Gy = gradient(g, p, scheme=scheme)
+    Gx[:, [0, -1]] = 0.0
+    Gy[[0, -1], :] = 0.0
+    return divergence(g, Gx, Gy, scheme=scheme)
