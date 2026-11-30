@@ -17,8 +17,12 @@ Written at the end of the builder session (spatial discretization), 2026-11-30.
   - `stencils.py` (L0): Fornberg weights `fd_weights(x0, nodes, m)`, `stencil_window` (centred inside,
     one-sided at the ends);
   - `ops1d.py` (L1): `matrix_1d(src, dst, m, width)` sparse 1D operators, `along_x`, `along_y`;
-  - `staggered.py` (L2): `Scheme` (stencil widths = order), `AxisOperators`, `StaggeredOperators`;
-  - `operators.py` (L3): your proposed interface, cached per grid.
+  - `staggered.py` (L2): `Scheme` (stencil widths = order), `Discretization` (interpolation and
+    derivatives between the locations p, u, v; no physics);
+  - `operators.py` (L3): your proposed interface; the terms written with `Discretization`.
+    Extra keyword-only `scheme` argument, for cross-checks only.
+  - Refactored once (terms moved from `staggered.py` to `operators.py`); outputs bit-identical
+    before and after on random fields.
 - `prompts/builder_operators.md`: the brief this session followed (reusable).
 - Not done, on purpose: wall boundary conditions, Poisson solve, time stepping, `solve()`.
 
@@ -34,7 +38,7 @@ Written at the end of the builder session (spatial discretization), 2026-11-30.
 1. Operator and grid interfaces into SPEC.md.
 2. Walls: how no-slip, the lid and the pressure condition enter (ghost values or wall nodes in
    the stencils), and which order is acceptable next to the walls. In the code this belongs in
-   `stencil_window` / `AxisOperators`, not in the public interface.
+   `stencil_window` / `Discretization`, not in the public interface.
 
 ## Next steps
 1. `git fetch && git merge origin/A-main`, run `pytest -q -rf`; then read `src/cavity/` (start with
